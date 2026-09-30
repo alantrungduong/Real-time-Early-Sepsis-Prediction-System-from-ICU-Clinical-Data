@@ -18,6 +18,18 @@ CLAUDE.md
 
 # Full dataset — keep only committed sample files under data/raw/
 data/raw/**/*
+
+# Defense in depth: patient data must never be committable from anywhere under
+# data/, whatever subdirectory a future pipeline writes it to. The allow-list
+# below re-includes only the three demo files, and must stay last so these
+# broad rules cannot override it.
+data/**/*.psv
+data/**/*.csv
+data/**/*.parquet
+data/**/*.zip
+data/**/*.gz
+
+# Allow-list (keep last)
 !data/raw/training_setA/
 !data/raw/training_setA/p000001.psv
 !data/raw/training_setA/p000003.psv
@@ -51,3 +63,7 @@ vendor/sepsyd_original/*.pickle.dat
 # Prediction logs (runtime)
 logs/*.jsonl
 logs/predictions/*.jsonl
+
+# Generated dataset/validation reports (regenerate with
+# scripts/validate_physionet_dataset.py); the directory itself is kept.
+reports/*.json
