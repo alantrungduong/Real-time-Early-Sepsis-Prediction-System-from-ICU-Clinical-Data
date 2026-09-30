@@ -8,8 +8,9 @@ from typing import Any
 import pandas as pd
 import xgboost as xgb
 
-from src.pipelines.processing.feature_builder import add_lookback
-from src.pipelines.processing.preprocessor import fit_preprocessor, transform_patients
+from src.pipelines.processing.feature_builder import canonicalize_patient_frame
+from src.pipelines.processing.model_matrix import build_model_matrix
+from src.pipelines.processing.preprocessor import fit_preprocessor
 from src.pipelines.training.objectives import make_weighted_logloss_objective
 from src.pipelines.training.utility import UTILITY_PARAMS
 
@@ -24,21 +25,17 @@ def train_final_model(
 ) -> dict[str, Any]:
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=False)
+    canonical = canonicalize_patient_frame(frame)
     fitted = fit_preprocessor(
-        frame,
+        canonical,
         config,
         schema,
         frozen_log_columns=list(cv_result.get("log_columns") or []),
     )
-    transformed = transform_patients(frame, fitted, config)
     feature_config = config["features"]
-    matrix, feature_names = add_lookback(
-        transformed,
-        fitted.feature_columns,
-        hours=int(feature_config["lookback_hours"]),
-        padding=float(feature_config["lookback_padding"]),
-    )
-    labels = transformed[schema["label_column"]].to_numpy(dtype="float32")
+    built = build_model_matrix(canonical, fitted, config)
+    matrix, feature_names = built.matrix, built.feature_names
+    labels = built.labels(schema["label_column"])
     dtrain = xgb.DMatrix(matrix, label=labels, feature_names=feature_names)
     booster = xgb.train(
         cv_result["params"],

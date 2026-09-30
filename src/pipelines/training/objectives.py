@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import numpy as np
 
+# Re-exported so existing training-side imports keep working; the definition
+# lives in src/shared so the serving path does not import training code.
+from src.shared.math import sigmoid
 
-def sigmoid(values: np.ndarray) -> np.ndarray:
-    clipped = np.clip(values, -50.0, 50.0)
-    return 1.0 / (1.0 + np.exp(-clipped))
+__all__ = ["sigmoid", "make_weighted_logloss_objective", "auprc_metric"]
 
 
 def make_weighted_logloss_objective(positive_weight: float = 40.0):

@@ -26,6 +26,8 @@ st.session_state.setdefault("last_source_name", None)
 loader = ModelLoader()
 manifest = loader.get_manifest_info() or {}
 threshold = float(manifest.get("threshold", 0.5))
+active_pipeline = manifest.get("pipeline") or "unknown"
+active_version = manifest.get("model_version") or "unknown"
 
 st.title(":material/monitor_heart: Sepsis risk prediction")
 st.caption(
@@ -89,7 +91,8 @@ can_predict = (
 with st.container(border=True):
     st.markdown("#### :material/play_circle: Step 3 · Run model")
     st.caption(
-        "Scores each ICU hour using the Sepsyd pipeline. "
+        f"Scores each ICU hour using the active `{active_pipeline}` pipeline "
+        f"(model `{active_version}`). "
         f"Hours at or above **{threshold:.2f}** are flagged as elevated risk."
     )
     predict_col, info_col = st.columns([1, 2])

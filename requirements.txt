@@ -6,6 +6,7 @@ lightgbm
 requests
 matplotlib
 streamlit
+altair
 apache-airflow==3.2.2
 PyYAML>=6.0
 pyarrow>=15.0

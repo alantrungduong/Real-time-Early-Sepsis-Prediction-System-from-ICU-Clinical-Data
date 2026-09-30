@@ -8,6 +8,11 @@ import xgboost as xgb
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import GroupKFold
 
+from src.pipelines.processing.feature_builder import (
+    assert_keys_aligned,
+    canonicalize_patient_frame,
+    extract_keys,
+)
 from src.pipelines.training.ml_adapter import group_patient_outputs, prepare_fold
 from src.pipelines.training.objectives import auprc_metric, make_weighted_logloss_objective, sigmoid
 from src.pipelines.training.utility import select_threshold
@@ -23,6 +28,10 @@ def run_group_cv(
     cv_config = config["cross_validation"]
     model_config = config["model"]
     folds = int(n_splits or cv_config["search_n_splits"])
+    # Canonicalize once so that fold indices, OOF slots and per-row keys all
+    # refer to the same row ordering for the rest of this function.
+    frame = canonicalize_patient_frame(frame)
+    frame_keys = extract_keys(frame)
     patient_ids = frame["patient_id"].astype(str).to_numpy()
     splitter = GroupKFold(n_splits=folds)
     model_params = {
@@ -63,6 +72,13 @@ def run_group_cv(
         best_iteration = int(booster.best_iteration)
         margins = booster.predict(dvalid, iteration_range=(0, best_iteration + 1), output_margin=True)
         probabilities = sigmoid(margins).astype(np.float32)
+        # Scatter the fold's predictions back by position only after proving the
+        # prepared rows describe exactly the rows `valid_index` points at.
+        assert_keys_aligned(
+            prepared["valid_keys"],
+            frame_keys.iloc[valid_index],
+            f"fold {fold} out-of-fold prediction mapping",
+        )
         oof[valid_index] = probabilities
         best_iterations.append(best_iteration)
         fold_results.append(

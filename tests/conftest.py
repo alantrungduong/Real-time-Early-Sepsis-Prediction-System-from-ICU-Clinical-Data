@@ -36,6 +36,38 @@ def schema() -> dict:
 
 
 @pytest.fixture
+def multi_patient_frame(schema: dict) -> pd.DataFrame:
+    """Three patients with varying vitals over several ICU hours.
+
+    Values are deterministic and unique per ``(patient_id, ICULOS)`` so a test
+    can prove which source row produced a given feature.
+    """
+    rows = []
+    for index, (patient_id, n_hours) in enumerate(
+        (("p000001", 8), ("p000002", 6), ("p000003", 7)), start=1
+    ):
+        for hour in range(1, n_hours + 1):
+            row = {column: float(index * 10 + hour) for column in schema["clinical_columns"]}
+            row.update(
+                {
+                    "patient_id": patient_id,
+                    "source": "all",
+                    "ICULOS": hour,
+                    "Age": 60.0 + index,
+                    "Gender": float(index % 2),
+                    "HR": float(index * 100 + hour),
+                    "O2Sat": 95.0 + (hour % 3),
+                    "Temp": 36.5 + (hour % 4) * 0.3,
+                    "SBP": 110.0 + hour,
+                    "Resp": 16.0 + (hour % 5),
+                    schema["label_column"]: 1 if (index == 2 and hour >= 4) else 0,
+                }
+            )
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+@pytest.fixture
 def valid_silver_frame(schema: dict) -> pd.DataFrame:
     rows = []
     for patient_id, labels in (("p000001", [0, 0]), ("p000002", [0, 1])):

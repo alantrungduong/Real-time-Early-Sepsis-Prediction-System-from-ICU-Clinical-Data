@@ -16,8 +16,8 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-from src.pipelines.processing.feature_builder import add_lookback
-from src.pipelines.processing.preprocessor import FittedPreprocessor, transform_patients
+from src.pipelines.processing.model_matrix import build_model_matrix
+from src.pipelines.processing.preprocessor import FittedPreprocessor
 from src.pipelines.training.ml_adapter import group_patient_outputs
 from src.pipelines.training.objectives import sigmoid
 from src.pipelines.training.utility import normalized_utility
@@ -54,21 +54,15 @@ def evaluate_model(
     booster = xgb.Booster()
     booster.load_model(root / "model.json")
     threshold = float(json.loads((root / "threshold.json").read_text(encoding="utf-8"))["threshold"])
-    transformed = transform_patients(frame, fitted, config)
-    feature_config = config["features"]
-    matrix, feature_names = add_lookback(
-        transformed,
-        fitted.feature_columns,
-        hours=int(feature_config["lookback_hours"]),
-        padding=float(feature_config["lookback_padding"]),
-    )
+    built = build_model_matrix(frame, fitted, config)
+    matrix, feature_names = built.matrix, built.feature_names
     expected = json.loads((root / "feature_schema.json").read_text(encoding="utf-8"))["columns"]
     if feature_names != expected:
         raise ValueError("Evaluation feature order does not match model artifact")
     margins = booster.predict(xgb.DMatrix(matrix, feature_names=feature_names), output_margin=True)
     probabilities = sigmoid(margins)
-    labels = transformed[schema["label_column"]].to_numpy(dtype=int)
-    groups = transformed["patient_id"].astype(str).to_numpy()
+    labels = built.labels(schema["label_column"]).astype(int)
+    groups = built.groups()
     results = {"Full": _metric_set(labels, probabilities, groups, threshold)}
     (root / "metrics.json").write_text(json.dumps(results, indent=2, sort_keys=True), encoding="utf-8")
     return results

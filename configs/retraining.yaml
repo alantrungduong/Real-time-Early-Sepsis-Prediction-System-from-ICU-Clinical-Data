@@ -17,8 +17,16 @@ train_test_split:
 
 preprocessing:
   skew_threshold: 1.0
-  freeze_log_columns_after_bootstrap: true
   impute_columns: ["HR", "O2Sat", "Temp"]
+  # NOTE: the two keys below are DESCRIPTIVE ONLY — no code reads them.
+  # The behaviour they name is hard-coded:
+  #   freeze_log_columns_after_bootstrap -> cv_search.py freezes fold 0's
+  #     log-column selection for every later fold.
+  #   remaining_missing_policy -> preprocessor.py fills remaining NaNs with the
+  #     fitted train-fold mean (the "then_zero" half only applies when a column
+  #     has no finite mean).
+  # They are kept so the intent stays visible; wiring them is deferred.
+  freeze_log_columns_after_bootstrap: true
   remaining_missing_policy: "fold_train_mean_then_zero"
 
 features:
@@ -55,6 +63,17 @@ threshold:
   stop: 0.95
   step: 0.05
   selection_metric: "utility"
+
+# Champion-vs-challenger acceptance for promotion.
+# These are PROJECT ENGINEERING DEFAULTS, not clinical acceptance criteria:
+# they only assert "this retrain did not regress against what is already
+# serving". Values match the tolerances the gate's unit tests were written
+# against. A clinically meaningful bar requires a frozen, versioned hold-out
+# cohort, which does not exist yet — see docs/BASELINE_BEFORE_BIGDATA.md.
+performance_gate:
+  max_auprc_drop: 0.005
+  max_utility_drop: 0.01
+  scopes: ["Full"]
 
 model_registry:
   root_dir: "artifacts/models"

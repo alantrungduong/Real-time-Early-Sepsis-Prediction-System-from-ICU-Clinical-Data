@@ -21,7 +21,8 @@ from src.pipelines.processing.silver_pipeline import (
     load_raw_patients,
 )
 from src.pipelines.registry.dataset_registry import latest_dataset_metadata, next_dataset_version, register_dataset
-from src.pipelines.registry.model_registry import promote_model, register_model
+from src.pipelines.registry.model_registry import register_model
+from src.pipelines.registry.promotion import promote_if_gate_passes
 from src.pipelines.training.cv_search import run_training_workflow
 from src.pipelines.training.evaluator import evaluate_model
 from src.pipelines.training.trainer import train_final_model
@@ -195,27 +196,36 @@ def sepsis_retraining():
         return {**run, "candidate_metrics": candidate_metrics}
 
     @task
-    def register_and_promote(run: dict) -> dict:
+    def register_candidate(run: dict) -> dict:
+        """Persist the challenger under its own version. This never promotes."""
         model_version = "model_" + run["run_id"].removeprefix("run_")
-        registered = register_model(run["candidate_dir"], _path(CONFIG["model_registry"]["root_dir"]), model_version)
-        pointer = promote_model(
-            registered,
-            _path(CONFIG["model_registry"]["current_model_file"]),
-            run["dataset_version"],
-            run["threshold"],
-            pipeline="team_v1",
+        registered = register_model(
+            run["candidate_dir"],
+            _path(CONFIG["model_registry"]["root_dir"]),
+            model_version,
         )
-        record = {
-            "run_id": run["run_id"],
-            "batch_id": run["batch_id"],
-            "dataset_version": run["dataset_version"],
-            "candidate_model": model_version,
-            "current_model_after": model_version,
-            "status": "success",
-            "metrics": run["candidate_metrics"],
-        }
+        return {**run, "candidate_model": model_version, "registered_dir": str(registered)}
+
+    @task
+    def promote_candidate(run: dict) -> dict:
+        """Promote only if the challenger clears the performance gate.
+
+        A rejected challenger stays registered on disk with its metrics, so the
+        decision can be reviewed and the model promoted manually later.
+        """
+        record = promote_if_gate_passes(
+            registered_dir=run["registered_dir"],
+            candidate_model=run["candidate_model"],
+            candidate_metrics=run["candidate_metrics"],
+            dataset_version=run["dataset_version"],
+            threshold=run["threshold"],
+            model_root=_path(CONFIG["model_registry"]["root_dir"]),
+            current_model_file=_path(CONFIG["model_registry"]["current_model_file"]),
+            config=CONFIG,
+        )
+        record = {**record, "run_id": run["run_id"], "batch_id": run["batch_id"]}
         write_retraining_log(record, _path(CONFIG["logging"]["history_file"]))
-        return {**record, "current_model_file": str(pointer)}
+        return record
 
     ready = validate_bootstrap_assets()
     batch = detect_new_batch(ready)
@@ -226,7 +236,8 @@ def sepsis_retraining():
     run = cross_validate(dataset)
     candidate = train(run)
     evaluated = evaluate(candidate)
-    register_and_promote(evaluated)
+    registered = register_candidate(evaluated)
+    promote_candidate(registered)
 
 
 sepsis_retraining_dag = sepsis_retraining()

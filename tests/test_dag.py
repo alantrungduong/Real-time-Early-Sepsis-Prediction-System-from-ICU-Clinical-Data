@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import ast
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import pytest
 
 
-AIRFLOW_MAJOR = int(version("apache-airflow").split(".", maxsplit=1)[0])
+try:
+    AIRFLOW_MAJOR = int(version("apache-airflow").split(".", maxsplit=1)[0])
+except PackageNotFoundError:
+    # Airflow is optional for local development. Without it the source-level
+    # topology test still runs; the DagBag tests skip instead of failing
+    # collection for the whole module.
+    AIRFLOW_MAJOR = 0
+
 requires_airflow_3 = pytest.mark.skipif(
     AIRFLOW_MAJOR < 3,
     reason="The DAG uses the Airflow 3 public SDK; install requirements.txt to run this test",
@@ -23,7 +30,8 @@ EXPECTED_TASKS = [
     "cross_validate",
     "train",
     "evaluate",
-    "register_and_promote",
+    "register_candidate",
+    "promote_candidate",
 ]
 
 

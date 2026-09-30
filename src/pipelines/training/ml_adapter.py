@@ -5,8 +5,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.pipelines.processing.feature_builder import add_lookback
-from src.pipelines.processing.preprocessor import FittedPreprocessor, fit_preprocessor, transform_patients
+from src.pipelines.processing.feature_builder import canonicalize_patient_frame
+from src.pipelines.processing.model_matrix import build_model_matrix
+from src.pipelines.processing.preprocessor import fit_preprocessor
 
 
 def prepare_fold(
@@ -16,26 +17,35 @@ def prepare_fold(
     schema: dict[str, Any],
     frozen_log_columns: list[str] | None = None,
 ) -> dict[str, Any]:
-    fitted = fit_preprocessor(train_patients, config, schema, frozen_log_columns=frozen_log_columns)
-    train = transform_patients(train_patients, fitted, config)
-    valid = transform_patients(valid_patients, fitted, config)
-    feature_config = config["features"]
-    hours = int(feature_config["lookback_hours"])
-    padding = float(feature_config["lookback_padding"])
-    x_train, lookback_columns = add_lookback(train, fitted.feature_columns, hours=hours, padding=padding)
-    x_valid, valid_columns = add_lookback(valid, fitted.feature_columns, hours=hours, padding=padding)
-    if lookback_columns != valid_columns:
+    """Build the train/validation matrices for one CV fold.
+
+    Both frames are canonicalized before anything else, and features and labels
+    are then taken from the same canonical frame, so ``X`` and ``y`` stay paired
+    by ``(patient_id, ICULOS)`` rather than by incoming row order.
+    """
+
+    train_canonical = canonicalize_patient_frame(train_patients)
+    valid_canonical = canonicalize_patient_frame(valid_patients)
+
+    fitted = fit_preprocessor(train_canonical, config, schema, frozen_log_columns=frozen_log_columns)
+    train_built = build_model_matrix(train_canonical, fitted, config)
+    valid_built = build_model_matrix(valid_canonical, fitted, config)
+
+    if train_built.feature_names != valid_built.feature_names:
         raise ValueError("Train and validation feature schemas differ")
+
     label = schema["label_column"]
     return {
-        "X_train": x_train,
-        "y_train": train[label].to_numpy(dtype=np.float32),
-        "X_valid": x_valid,
-        "y_valid": valid[label].to_numpy(dtype=np.float32),
-        "valid_groups": valid["patient_id"].astype(str).to_numpy(),
-        "valid_sources": valid["source"].astype(str).to_numpy(),
+        "X_train": train_built.matrix,
+        "y_train": train_built.labels(label),
+        "X_valid": valid_built.matrix,
+        "y_valid": valid_built.labels(label),
+        "train_keys": train_built.keys,
+        "valid_keys": valid_built.keys,
+        "valid_groups": valid_built.groups(),
+        "valid_sources": valid_built.frame["source"].astype(str).to_numpy(),
         "preprocessor": fitted,
-        "feature_columns": lookback_columns,
+        "feature_columns": train_built.feature_names,
     }
 
 
@@ -51,4 +61,3 @@ def group_patient_outputs(
         label_groups.append(labels[mask])
         probability_groups.append(probabilities[mask])
     return label_groups, probability_groups
-

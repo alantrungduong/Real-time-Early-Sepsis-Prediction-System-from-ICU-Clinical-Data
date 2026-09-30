@@ -6,13 +6,12 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from src.inference.escalation import get_escalation_tier
+
 
 def _risk_status(score: float, threshold: float) -> str:
-    if score >= threshold:
-        return "Elevated"
-    if score >= threshold * 0.6:
-        return "Watch"
-    return "Low"
+    """Tier name for a score, from the single escalation policy in src.inference."""
+    return get_escalation_tier(score, threshold).name
 
 
 @dataclass(frozen=True)

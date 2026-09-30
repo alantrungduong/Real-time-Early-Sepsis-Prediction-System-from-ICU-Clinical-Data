@@ -39,10 +39,11 @@ st.markdown(
 
 with st.sidebar:
     st.markdown("### :material/monitor_heart: Sepsis Early Warning")
-    st.caption("ICU sepsis risk scoring · PhysioNet 2019 · Sepsyd baseline")
 
     loader = ModelLoader()
     manifest = loader.get_manifest_info()
+    active_pipeline = (manifest or {}).get("pipeline") or "unknown"
+    st.caption(f"ICU sepsis risk scoring · PhysioNet 2019 · `{active_pipeline}` pipeline")
     artifact_ok = False
     artifact_error = loader.last_error
 
@@ -73,8 +74,8 @@ with st.sidebar:
     st.divider()
     st.markdown("**About**")
     st.markdown(
-        "Hourly ICU vitals and labs are scored with the Sepsyd gradient-boosted "
-        "model (CinC 2019). Upload one patient file per run."
+        "Hourly ICU vitals and labs are scored with the gradient-boosted model "
+        f"served by the `{active_pipeline}` pipeline. Upload one patient file per run."
     )
     st.caption(
         ":material/info: Research and decision-support only — not a regulated "

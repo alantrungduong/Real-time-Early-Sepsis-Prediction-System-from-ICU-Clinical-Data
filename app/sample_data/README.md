@@ -5,8 +5,13 @@ Sample `.psv` files used for the Streamlit app demo and inference tests.
 | File | Set | Description |
 |---|---|---|
 | `p000001.psv` | A | Non-sepsis patient (~54 ICU hours) |
-| `p000003.psv` | A | Patient with `SepsisLabel=1` at some hours |
+| `p000003.psv` | A | Non-sepsis patient (~48 ICU hours) |
 | `p100001.psv` | B | Patient from hospital system 2 (~24 hours) |
+
+> All three committed samples have `SepsisLabel = 0` for every hour. They
+> exercise the UI and the inference path, but they contain no positive class, so
+> they cannot produce meaningful AUROC/AUPRC/utility figures. Training
+> evaluation needs the full corpus — see `data/raw/README.md`.
 
 ## Schema
 
