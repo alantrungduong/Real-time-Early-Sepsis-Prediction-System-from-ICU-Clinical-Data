@@ -1,0 +1,388 @@
+{
+  "label": "reference_baseline_v1_ATTEMPT_1",
+  "outcome": "FAILED_OUT_OF_MEMORY",
+  "generated_at": "2026-09-30T10:44:16.910064+00:00",
+  "failed_during_stage": "training_workflow",
+  "failure_description": "The process was terminated by the OS during the 3-fold hyperparameter search phase of run_training_workflow. No Python traceback was emitted, the result file was never written, and no model was registered. Windows MemCompression was holding 6.6 GiB immediately afterwards, indicating severe system-wide memory pressure rather than a defect in the pipeline.",
+  "methodology_changed": false,
+  "configuration": {
+    "split": "holdout_v1",
+    "development_patients": 32269,
+    "development_rows": 1238427,
+    "development_septic_rows": 22332,
+    "candidates": 3,
+    "search_n_splits": 3,
+    "finalization_n_splits": 10,
+    "n_features": 415,
+    "lookback_hours": 5,
+    "note": "unchanged from configs/retraining.yaml"
+  },
+  "completed_stages": [
+    {
+      "stage": "development_read",
+      "seconds": 152.0,
+      "rows": 1238427,
+      "rows_per_sec": 8148,
+      "peak_rss_gib": 2.04
+    }
+  ],
+  "memory_evidence": {
+    "peak_process_rss_gib": 8.24,
+    "ram_total_gib": 23.34,
+    "ram_available_at_start_gib": 6.2,
+    "minimum_available_during_run_gib": 0.84,
+    "worst_swap_growth_gib": 2.72,
+    "died_at_elapsed_min": 46.9,
+    "memcompression_after_death_mib": 6603
+  },
+  "estimated_requirement": {
+    "observed_peak_k3_search_gib": 8.24,
+    "note": "k=10 finalization trains on 90% of development (1,114,584 rows) versus 67% in the k=3 search (825,618 rows), so its matrices are ~1.35x larger and its peak would exceed the 8.24 GiB observed here.",
+    "recommended_free_ram_gib": 12
+  },
+  "samples": [
+    {
+      "t": "16:54:34",
+      "elapsed_min": 0.0,
+      "rss_gib": 2.51,
+      "avail_gib": 3.32,
+      "swap_delta_gib": -0.03
+    },
+    {
+      "t": "16:55:35",
+      "elapsed_min": 1.0,
+      "rss_gib": 2.51,
+      "avail_gib": 3.15,
+      "swap_delta_gib": -0.03
+    },
+    {
+      "t": "16:56:37",
+      "elapsed_min": 2.1,
+      "rss_gib": 2.52,
+      "avail_gib": 2.57,
+      "swap_delta_gib": -0.05
+    },
+    {
+      "t": "16:57:38",
+      "elapsed_min": 3.1,
+      "rss_gib": 3.27,
+      "avail_gib": 2.51,
+      "swap_delta_gib": 0.22
+    },
+    {
+      "t": "16:58:39",
+      "elapsed_min": 4.1,
+      "rss_gib": 2.77,
+      "avail_gib": 3.11,
+      "swap_delta_gib": 0.22
+    },
+    {
+      "t": "16:59:40",
+      "elapsed_min": 5.1,
+      "rss_gib": 2.77,
+      "avail_gib": 2.94,
+      "swap_delta_gib": 0.22
+    },
+    {
+      "t": "17:00:41",
+      "elapsed_min": 6.1,
+      "rss_gib": 2.78,
+      "avail_gib": 3.09,
+      "swap_delta_gib": 0.22
+    },
+    {
+      "t": "17:01:42",
+      "elapsed_min": 7.2,
+      "rss_gib": 2.77,
+      "avail_gib": 3.1,
+      "swap_delta_gib": 0.24
+    },
+    {
+      "t": "17:02:43",
+      "elapsed_min": 8.2,
+      "rss_gib": 3.39,
+      "avail_gib": 2.46,
+      "swap_delta_gib": 0.24
+    },
+    {
+      "t": "17:03:44",
+      "elapsed_min": 9.2,
+      "rss_gib": 3.74,
+      "avail_gib": 1.95,
+      "swap_delta_gib": 0.23
+    },
+    {
+      "t": "17:04:46",
+      "elapsed_min": 10.2,
+      "rss_gib": 4.07,
+      "avail_gib": 1.21,
+      "swap_delta_gib": 0.2
+    },
+    {
+      "t": "17:05:47",
+      "elapsed_min": 11.2,
+      "rss_gib": 4.37,
+      "avail_gib": 1.2,
+      "swap_delta_gib": 0.18
+    },
+    {
+      "t": "17:06:49",
+      "elapsed_min": 12.3,
+      "rss_gib": 5.86,
+      "avail_gib": 1.97,
+      "swap_delta_gib": 0.83
+    },
+    {
+      "t": "17:07:50",
+      "elapsed_min": 13.3,
+      "rss_gib": 6.77,
+      "avail_gib": 0.91,
+      "swap_delta_gib": 0.83
+    },
+    {
+      "t": "17:08:51",
+      "elapsed_min": 14.3,
+      "rss_gib": 6.78,
+      "avail_gib": 0.84,
+      "swap_delta_gib": 0.79
+    },
+    {
+      "t": "17:09:53",
+      "elapsed_min": 15.3,
+      "rss_gib": 6.77,
+      "avail_gib": 0.91,
+      "swap_delta_gib": 0.79
+    },
+    {
+      "t": "17:10:54",
+      "elapsed_min": 16.4,
+      "rss_gib": 6.33,
+      "avail_gib": 2.73,
+      "swap_delta_gib": 1.26
+    },
+    {
+      "t": "17:11:55",
+      "elapsed_min": 17.4,
+      "rss_gib": 7.1,
+      "avail_gib": 2.36,
+      "swap_delta_gib": 1.67
+    },
+    {
+      "t": "17:12:56",
+      "elapsed_min": 18.4,
+      "rss_gib": 7.32,
+      "avail_gib": 2.14,
+      "swap_delta_gib": 1.67
+    },
+    {
+      "t": "17:13:57",
+      "elapsed_min": 19.4,
+      "rss_gib": 6.64,
+      "avail_gib": 2.31,
+      "swap_delta_gib": 1.51
+    },
+    {
+      "t": "17:14:58",
+      "elapsed_min": 20.4,
+      "rss_gib": 6.65,
+      "avail_gib": 2.17,
+      "swap_delta_gib": 1.33
+    },
+    {
+      "t": "17:15:59",
+      "elapsed_min": 21.4,
+      "rss_gib": 6.65,
+      "avail_gib": 2.62,
+      "swap_delta_gib": 1.49
+    },
+    {
+      "t": "17:17:00",
+      "elapsed_min": 22.5,
+      "rss_gib": 7.23,
+      "avail_gib": 1.9,
+      "swap_delta_gib": 1.49
+    },
+    {
+      "t": "17:18:01",
+      "elapsed_min": 23.5,
+      "rss_gib": 7.53,
+      "avail_gib": 1.56,
+      "swap_delta_gib": 1.49
+    },
+    {
+      "t": "17:19:02",
+      "elapsed_min": 24.5,
+      "rss_gib": 6.34,
+      "avail_gib": 2.5,
+      "swap_delta_gib": 2.06
+    },
+    {
+      "t": "17:20:03",
+      "elapsed_min": 25.5,
+      "rss_gib": 6.64,
+      "avail_gib": 2.68,
+      "swap_delta_gib": 2.37
+    },
+    {
+      "t": "17:21:05",
+      "elapsed_min": 26.5,
+      "rss_gib": 6.78,
+      "avail_gib": 2.71,
+      "swap_delta_gib": 1.08
+    },
+    {
+      "t": "17:22:06",
+      "elapsed_min": 27.6,
+      "rss_gib": 8.24,
+      "avail_gib": 1.23,
+      "swap_delta_gib": 1.03
+    },
+    {
+      "t": "17:23:07",
+      "elapsed_min": 28.6,
+      "rss_gib": 7.57,
+      "avail_gib": 0.97,
+      "swap_delta_gib": 0.98
+    },
+    {
+      "t": "17:24:08",
+      "elapsed_min": 29.6,
+      "rss_gib": 6.54,
+      "avail_gib": 1.71,
+      "swap_delta_gib": 1.71
+    },
+    {
+      "t": "17:25:10",
+      "elapsed_min": 30.6,
+      "rss_gib": 6.54,
+      "avail_gib": 1.61,
+      "swap_delta_gib": 1.71
+    },
+    {
+      "t": "17:26:10",
+      "elapsed_min": 31.6,
+      "rss_gib": 7.18,
+      "avail_gib": 2.17,
+      "swap_delta_gib": 2.1
+    },
+    {
+      "t": "17:27:11",
+      "elapsed_min": 32.7,
+      "rss_gib": 7.51,
+      "avail_gib": 1.02,
+      "swap_delta_gib": 2.07
+    },
+    {
+      "t": "17:28:13",
+      "elapsed_min": 33.7,
+      "rss_gib": 6.08,
+      "avail_gib": 2.7,
+      "swap_delta_gib": 2.52
+    },
+    {
+      "t": "17:29:14",
+      "elapsed_min": 34.7,
+      "rss_gib": 6.09,
+      "avail_gib": 2.62,
+      "swap_delta_gib": 2.52
+    },
+    {
+      "t": "17:30:15",
+      "elapsed_min": 35.7,
+      "rss_gib": 6.08,
+      "avail_gib": 2.75,
+      "swap_delta_gib": 2.72
+    },
+    {
+      "t": "17:31:16",
+      "elapsed_min": 36.7,
+      "rss_gib": 6.8,
+      "avail_gib": 2.31,
+      "swap_delta_gib": 2.71
+    },
+    {
+      "t": "17:32:17",
+      "elapsed_min": 37.7,
+      "rss_gib": 6.99,
+      "avail_gib": 1.54,
+      "swap_delta_gib": 2.64
+    },
+    {
+      "t": "17:33:18",
+      "elapsed_min": 38.8,
+      "rss_gib": 7.03,
+      "avail_gib": 1.4,
+      "swap_delta_gib": 2.6
+    },
+    {
+      "t": "17:34:19",
+      "elapsed_min": 39.8,
+      "rss_gib": 7.3,
+      "avail_gib": 1.15,
+      "swap_delta_gib": 2.6
+    },
+    {
+      "t": "17:35:21",
+      "elapsed_min": 40.8,
+      "rss_gib": 6.6,
+      "avail_gib": 1.32,
+      "swap_delta_gib": 1.96
+    },
+    {
+      "t": "17:36:22",
+      "elapsed_min": 41.8,
+      "rss_gib": 6.75,
+      "avail_gib": 2.18,
+      "swap_delta_gib": 1.5
+    },
+    {
+      "t": "17:37:23",
+      "elapsed_min": 42.8,
+      "rss_gib": 6.75,
+      "avail_gib": 1.92,
+      "swap_delta_gib": 1.42
+    },
+    {
+      "t": "17:38:24",
+      "elapsed_min": 43.9,
+      "rss_gib": 6.75,
+      "avail_gib": 1.97,
+      "swap_delta_gib": 1.42
+    },
+    {
+      "t": "17:39:25",
+      "elapsed_min": 44.9,
+      "rss_gib": 6.7,
+      "avail_gib": 0.97,
+      "swap_delta_gib": 1.2
+    },
+    {
+      "t": "17:40:26",
+      "elapsed_min": 45.9,
+      "rss_gib": 6.65,
+      "avail_gib": 1.71,
+      "swap_delta_gib": 1.41
+    },
+    {
+      "t": "17:41:27",
+      "elapsed_min": 46.9,
+      "rss_gib": 0.0,
+      "avail_gib": 8.45,
+      "swap_delta_gib": 1.58
+    }
+  ],
+  "environment": {
+    "os": "Windows 11 (10.0.26200)",
+    "machine": "AMD64",
+    "cpu": "AMD Ryzen 5 5500U with Radeon Graphics",
+    "cpu_cores_physical": 6,
+    "cpu_cores_logical": 12,
+    "ram_total_gib": 23.34,
+    "ram_available_gib_at_start": 6.54,
+    "python": "3.13.9",
+    "pandas": "2.3.3",
+    "numpy": "2.3.5",
+    "xgboost": "3.2.0",
+    "scikit_learn": "1.7.2"
+  }
+}

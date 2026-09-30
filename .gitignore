@@ -66,4 +66,17 @@ logs/predictions/*.jsonl
 
 # Generated dataset/validation reports (regenerate with
 # scripts/validate_physionet_dataset.py); the directory itself is kept.
+# reports/benchmarks/ and reports/baseline/ are NOT ignored: those record the
+# frozen reference baseline, which takes hours to reproduce.
 reports/*.json
+
+# Benchmark intermediates (Silver/Gold parquet written during a measured run)
+.benchmark_scratch/
+
+# Transient run logs from long benchmark/training runs
+.partF.log
+.partGJ.log
+.watch*.out
+.watch_baseline.py
+.swap_baseline.json
+.baseline_monitor.log

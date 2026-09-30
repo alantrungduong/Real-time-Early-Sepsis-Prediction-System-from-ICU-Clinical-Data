@@ -15,6 +15,18 @@ data:
 train_test_split:
   test_size: 0.2
 
+# Frozen, versioned development/hold-out split. Unlike train_test_split above
+# (which the DAG re-draws per run), this partition is fixed once and reused by
+# every evaluation, so metrics from different model versions are comparable.
+# holdout_fraction matches train_test_split.test_size, the value already
+# documented for this project; it was not tuned against model results.
+holdout:
+  split_version: "holdout_v1"
+  seed: 42
+  holdout_fraction: 0.2
+  strata_columns: ["source", "ever_septic"]
+  manifest_dir: "artifacts/splits"
+
 preprocessing:
   skew_threshold: 1.0
   impute_columns: ["HR", "O2Sat", "Temp"]

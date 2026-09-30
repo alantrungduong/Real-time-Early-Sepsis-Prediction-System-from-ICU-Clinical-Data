@@ -1,0 +1,106 @@
+{
+  "label": "scale_2000",
+  "generated_at": "2026-09-30T09:03:58.382559+00:00",
+  "split": null,
+  "limit_patients": 2000,
+  "stages_run": "data",
+  "dataset": {
+    "patients": 2000,
+    "rows": 78083
+  },
+  "environment": {
+    "os": "Windows 11 (10.0.26200)",
+    "machine": "AMD64",
+    "cpu": "AMD Ryzen 5 5500U with Radeon Graphics",
+    "cpu_cores_physical": 6,
+    "cpu_cores_logical": 12,
+    "ram_total_gib": 23.34,
+    "ram_available_gib_at_start": 1.03,
+    "python": "3.13.9",
+    "pandas": "2.3.3",
+    "numpy": "2.3.5",
+    "xgboost": "3.2.0",
+    "scikit_learn": "1.7.2"
+  },
+  "stages": [
+    {
+      "stage": "raw_read",
+      "rows": 78083,
+      "patients": 2000,
+      "bytes_on_disk": 12972930,
+      "seconds": 8.789,
+      "peak_rss_bytes": 208891904,
+      "peak_rss_gib": 0.195,
+      "rss_before_gib": 0.096,
+      "rss_delta_gib": 0.098,
+      "rows_per_sec": 8883.8
+    },
+    {
+      "stage": "silver_prepare",
+      "rows": 78083,
+      "patients": 2000,
+      "output_bytes": 901944,
+      "seconds": 0.227,
+      "peak_rss_bytes": 222261248,
+      "peak_rss_gib": 0.207,
+      "rss_before_gib": 0.152,
+      "rss_delta_gib": 0.055,
+      "rows_per_sec": 343763.8
+    },
+    {
+      "stage": "gold_materialize",
+      "rows": 78083,
+      "patients": 2000,
+      "output_bytes": 901944,
+      "n_columns": 43,
+      "seconds": 0.173,
+      "peak_rss_bytes": 193302528,
+      "peak_rss_gib": 0.18,
+      "rss_before_gib": 0.15,
+      "rss_delta_gib": 0.03,
+      "rows_per_sec": 451933.3
+    },
+    {
+      "stage": "preprocessor_fit",
+      "rows": 78083,
+      "patients": 2000,
+      "n_feature_columns": 83,
+      "n_log_columns": 45,
+      "seconds": 23.365,
+      "peak_rss_bytes": 323231744,
+      "peak_rss_gib": 0.301,
+      "rss_before_gib": 0.152,
+      "rss_delta_gib": 0.149,
+      "rows_per_sec": 3341.9
+    },
+    {
+      "stage": "model_matrix_build",
+      "rows": 78083,
+      "patients": 2000,
+      "n_features": 415,
+      "matrix_shape": [
+        78083,
+        415
+      ],
+      "matrix_bytes": 129617780,
+      "seconds": 22.44,
+      "peak_rss_bytes": 415850496,
+      "peak_rss_gib": 0.387,
+      "rss_before_gib": 0.148,
+      "rss_delta_gib": 0.239,
+      "rows_per_sec": 3479.6
+    }
+  ],
+  "total_seconds": 59.086,
+  "peak_rss_gib": 0.387,
+  "n_features": 415,
+  "matrix_shape": [
+    78083,
+    415
+  ],
+  "key_invariant": {
+    "rows_match_keys": true,
+    "keys_unique": true,
+    "patients": 2000
+  }
+}

@@ -24,6 +24,12 @@ def _patient_groups(df: pd.DataFrame, patient_col: str | None):
 
 
 def _rolling_slope(window: pd.Series) -> float:
+    """Least-squares slope of one window. Reference implementation.
+
+    Kept as the definition of the feature and as the oracle that
+    ``_rolling_slope_vectorized`` is tested against; the vectorized form is what
+    actually runs, because this one costs a ``polyfit`` solve per row.
+    """
     values = pd.to_numeric(window, errors="coerce").to_numpy(dtype=float)
     valid = ~np.isnan(values)
     if valid.sum() < 2:
@@ -31,6 +37,87 @@ def _rolling_slope(window: pd.Series) -> float:
     x = np.arange(len(values), dtype=float)[valid]
     y = values[valid]
     return float(np.polyfit(x, y, 1)[0])
+
+
+def _rolling_slope_vectorized(
+    values: pd.Series,
+    position: pd.Series,
+    window_size: int,
+    min_periods: int = 1,
+    group_key: pd.Series | None = None,
+) -> pd.Series:
+    """Closed-form trailing-window OLS slope, computed from rolling sums.
+
+    Mathematically identical to :func:`_rolling_slope`: for the non-null points
+    of each trailing window, with ``x`` the point's offset inside that window,
+
+        slope = (n*Sxy - Sx*Sy) / (n*Sxx - Sx^2)
+
+    Because ``x`` is measured from the window start, the sums are expressed over
+    the patient-local position ``t`` and shifted by ``start``:
+
+        Sx  = St  - n*start
+        Sxx = Stt - 2*start*St + n*start^2
+        Sxy = Sty - start*Sy
+
+    which lets every term come from five ordinary rolling sums instead of one
+    least-squares solve per row. ``position`` must be the 0-based row index
+    within the patient, so the window never straddles a patient boundary.
+
+    This is also the form the Spark migration needs, since window sums translate
+    to ``F.sum(...).over(window)`` while a per-row ``polyfit`` would require a
+    Python UDF (see BIGDATA_MIGRATION_CONTRACT.md C14).
+    """
+
+    y = pd.to_numeric(values, errors="coerce").astype(float)
+    t = position.astype(float)
+    observed = y.notna()
+    t_observed = t.where(observed)
+
+    # All five sums in one pass. When a grouping key is given this takes pandas'
+    # Cython grouped-rolling path, which is what makes the closed form pay off —
+    # a per-group Python lambda would give most of the saving straight back.
+    parts = pd.DataFrame(
+        {
+            "n": observed.astype(float),
+            "t": t_observed,
+            "tt": t_observed * t_observed,
+            "y": y,
+            "ty": t_observed * y,
+        }
+    )
+    if group_key is None:
+        sums = parts.rolling(window=window_size, min_periods=min_periods).sum()
+    else:
+        sums = (
+            parts.groupby(group_key, sort=False)
+            .rolling(window=window_size, min_periods=min_periods)
+            .sum()
+            .reset_index(level=0, drop=True)
+            .reindex(parts.index)
+        )
+
+    n = sums["n"]
+    sum_t = sums["t"]
+    sum_tt = sums["tt"]
+    sum_y = sums["y"]
+    sum_ty = sums["ty"]
+
+    # Offset of the window start: a trailing window is truncated at the series
+    # start, exactly as `rolling(min_periods=1)` truncates it.
+    length = np.minimum(t + 1.0, float(window_size))
+    start = t - length + 1.0
+
+    sum_x = sum_t - n * start
+    sum_xx = sum_tt - 2.0 * start * sum_t + n * start * start
+    sum_xy = sum_ty - start * sum_y
+
+    denominator = n * sum_xx - sum_x * sum_x
+    with np.errstate(invalid="ignore", divide="ignore"):
+        slope = (n * sum_xy - sum_x * sum_y) / denominator
+
+    # Fewer than two observations leaves the slope undefined, matching polyfit.
+    return slope.where((n >= 2) & (denominator > 0))
 
 
 def add_moving_features(
@@ -65,8 +152,13 @@ def add_moving_features(
             if include_var:
                 featured[f"{column}_moving_var_w{window_size}"] = grouped.transform(lambda x: rolling(x).var())
             if include_slope:
-                featured[f"{column}_moving_slope_w{window_size}"] = grouped.transform(
-                    lambda x: rolling(x).apply(_rolling_slope, raw=False)
+                position = featured.groupby(patient_col, sort=False).cumcount()
+                featured[f"{column}_moving_slope_w{window_size}"] = _rolling_slope_vectorized(
+                    series,
+                    position,
+                    window_size,
+                    min_periods,
+                    group_key=featured[patient_col],
                 )
             continue
 
@@ -76,7 +168,10 @@ def add_moving_features(
         if include_var:
             featured[f"{column}_moving_var_w{window_size}"] = rolling.var()
         if include_slope:
-            featured[f"{column}_moving_slope_w{window_size}"] = rolling.apply(_rolling_slope, raw=False)
+            position = pd.Series(np.arange(len(featured), dtype=float), index=featured.index)
+            featured[f"{column}_moving_slope_w{window_size}"] = _rolling_slope_vectorized(
+                series, position, window_size, min_periods
+            )
 
     return featured
 

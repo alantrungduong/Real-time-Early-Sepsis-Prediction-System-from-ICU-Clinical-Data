@@ -1,0 +1,49 @@
+{
+  "split_version": "holdout_v1",
+  "seed": 42,
+  "strategy": "patient-level stratified hold-out; within each (source, ever_septic) stratum patients are sorted by id, permuted with numpy PCG64 seeded from sha256(seed|stratum), and the first round(n*fraction) are assigned to hold-out",
+  "holdout_fraction": 0.2,
+  "strata_columns": [
+    "source",
+    "ever_septic"
+  ],
+  "created_at": "2026-09-30T08:28:01.478417+00:00",
+  "dataset_version": "physionet-challenge-2019-v1.0.0",
+  "dataset_digest": null,
+  "assignment_csv": "holdout_v1_patients.csv",
+  "assignment_sha256": "sha256:5d9acaa60d35c59f68fe01d4b1834309a72908b464e531a127ec070109890ff1",
+  "counts": {
+    "n_patients": 40336,
+    "n_rows": 1552210,
+    "development": {
+      "n_patients": 32269,
+      "n_rows": 1238427,
+      "n_septic_patients": 2346,
+      "n_non_septic_patients": 29923,
+      "septic_rate": 0.072701,
+      "source_distribution": {
+        "A": 16269,
+        "B": 16000
+      },
+      "septic_by_source": {
+        "A": 1432,
+        "B": 914
+      }
+    },
+    "holdout": {
+      "n_patients": 8067,
+      "n_rows": 313783,
+      "n_septic_patients": 586,
+      "n_non_septic_patients": 7481,
+      "septic_rate": 0.072642,
+      "source_distribution": {
+        "A": 4067,
+        "B": 4000
+      },
+      "septic_by_source": {
+        "A": 358,
+        "B": 228
+      }
+    }
+  }
+}

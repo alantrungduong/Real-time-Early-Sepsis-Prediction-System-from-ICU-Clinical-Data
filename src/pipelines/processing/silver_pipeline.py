@@ -10,9 +10,36 @@ import pandas as pd
 from src.pipelines.processing.preprocessor import filter_absolute_outliers
 
 
+#: PhysioNet 2019 numbers Set A patients below p100000 and Set B from p100000 up.
+#: Verified disjoint on the official corpus: Set A spans p000001-p020643,
+#: Set B spans p100001-p120000, with no overlap.
+SET_B_ID_FLOOR = 100000
+
+#: Returned when a patient id does not carry the official numbering, so an
+#: unexpected id surfaces in the quality report instead of being silently
+#: filed under a real cohort.
+UNKNOWN_SOURCE = "unknown"
+
+
 def classify_source(patient_id: str) -> str:
-    """Return the single production cohort used by this project."""
-    return "all"
+    """Return the hospital-system cohort ("A" or "B") for a patient id.
+
+    The cohort is derived from the id rather than the directory, because the
+    retraining DAG ingests batches from ``data/incoming/`` where the
+    ``training_setA``/``training_setB`` layout does not exist.
+
+    This is evaluation and provenance metadata only. ``source`` is excluded from
+    the model feature columns (``model_feature_columns``), so cohort identity
+    never reaches the model.
+    """
+
+    text = str(patient_id).strip()
+    if not text.startswith("p"):
+        return UNKNOWN_SOURCE
+    digits = text[1:]
+    if not digits.isdigit():
+        return UNKNOWN_SOURCE
+    return "B" if int(digits) >= SET_B_ID_FLOOR else "A"
 
 
 def _read_patient(path: Path, schema: dict[str, Any]) -> pd.DataFrame:
