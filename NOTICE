@@ -1,0 +1,162 @@
+NOTICE
+======
+
+This repository contains, and derives from, third-party data and third-party
+code. This file records what comes from where, under which terms, and what is
+still unresolved. It does not replace the licenses it refers to.
+
+Nothing here is legal advice.
+
+
+--------------------------------------------------------------------------
+1. DATASET — PhysioNet/Computing in Cardiology Challenge 2019
+--------------------------------------------------------------------------
+
+Source (canonical)
+    PhysioNet/Computing in Cardiology Challenge 2019, version 1.0.0
+    DOI: 10.13026/v64v-d857
+    https://physionet.org/content/challenge-2019/1.0.0/
+
+License
+    ODC Open Database License (ODbL) v1.0.
+    The ODbL permits use, redistribution and the creation of derived
+    databases, subject to attribution, share-alike for derived databases, and
+    a prohibition on technical restriction measures. Derived data published in
+    this repository is offered under the same ODbL v1.0 terms.
+
+Mirror
+    A Kaggle mirror (nguyenhoangthaotrinh/sepsyd-data) is referenced in the
+    documentation for convenience only. It is not the canonical source. Where
+    the two differ, PhysioNet is authoritative.
+
+Access
+    Obtaining the corpus requires accepting PhysioNet's terms on the source
+    page. This repository does not redistribute the corpus.
+
+Required citation
+    Reyna, M. A., Josef, C. S., Jeter, R., Shashikumar, S. P., Westover, M. B.,
+    Nemati, S., Clifford, G. D., & Sharma, A. (2019). Early Prediction of
+    Sepsis from Clinical Data: The PhysioNet/Computing in Cardiology Challenge
+    2019. Critical Care Medicine, 48(2), 210-217.
+
+    Reyna, M., Josef, C., Jeter, R., Shashikumar, S., Moody, B., Westover,
+    M. B., Sharma, A., Nemati, S., & Clifford, G. (2019). Early Prediction of
+    Sepsis from Clinical Data: the PhysioNet/Computing in Cardiology Challenge
+    2019 (version 1.0.0). PhysioNet. https://doi.org/10.13026/v64v-d857
+
+    Goldberger, A., Amaral, L., Glass, L., Hausdorff, J., Ivanov, P. C.,
+    Mark, R., Mietus, J. E., Moody, G. B., Peng, C. K., & Stanley, H. E.
+    (2000). PhysioBank, PhysioToolkit, and PhysioNet: Components of a new
+    research resource for complex physiologic signals. Circulation, 101(23),
+    e215-e220.
+
+
+--------------------------------------------------------------------------
+2. WHAT IN THIS REPOSITORY IS DERIVED FROM THAT DATASET
+--------------------------------------------------------------------------
+
+Verbatim patient records (unmodified excerpts of the corpus)
+    data/raw/training_setA/p000001.psv
+    data/raw/training_setA/p000003.psv
+    data/raw/training_setB/p100001.psv
+    app/sample_data/p000001.psv
+    app/sample_data/p000003.psv
+    app/sample_data/p100001.psv
+    tests/fixtures/sample_patient.psv
+
+    Three distinct de-identified patients, each roughly 54 ICU hours across
+    about 40 clinical variables plus the challenge SepsisLabel. Retained so the
+    demo application and the test suite run without the full corpus. These are
+    scheduled for replacement by synthetic fixtures; see docs/ for the plan.
+
+Aggregate statistics and metrics (no per-patient rows)
+    artifacts/models/v1/preprocessor.json   per-variable means and standard
+                                            deviations computed over the corpus
+    artifacts/splits/holdout_v1.json        split seed, strategy, SHA-256
+                                            digest and cohort-level counts
+    reports/baseline/*.json                 model metrics on the frozen split
+    reports/benchmarks/*.json               runtime and memory measurements
+    docs/*.md                               descriptive statistics
+
+Deliberately NOT redistributed here
+    artifacts/splits/holdout_v1_patients.csv
+
+    One row per patient for all 40,336 patients, carrying a clinical outcome
+    (ever_septic) and ICU length of stay (n_hours). Regenerate it locally with
+    `python scripts/create_frozen_holdout.py`; `--verify` proves the result
+    matches the SHA-256 digest recorded in artifacts/splits/holdout_v1.json.
+
+
+--------------------------------------------------------------------------
+3. THIRD-PARTY CODE
+--------------------------------------------------------------------------
+
+vendor/sepsyd_original/driver.py
+vendor/sepsyd_original/get_sepsis_score.py
+vendor/sepsyd_original/Dockerfile
+vendor/sepsyd_original/requirements.txt
+vendor/sepsyd_original/README.md
+
+    Obtained from the official PhysioNet challenge entries repository
+    (physionetchallenges/2019ChallengeEntries).
+
+    vendor/sepsyd_original/LICENSE.txt applies: BSD 2-Clause License,
+    Copyright (c) 2019 PhysioNet. Note the scope: that license and that README
+    describe PhysioNet's *example submission template*. It covers the
+    scaffolding. It is not a statement about the Sepsyd team's own model
+    weights or their filled-in scoring logic, and it is not a license for any
+    publication.
+
+src/inference/pipelines/sepsyd.py
+
+    A reimplementation, written for this project, of the inference algorithm
+    described in the Sepsyd entry. Covered by this repository's own code
+    license.
+
+
+--------------------------------------------------------------------------
+4. UNRESOLVED REDISTRIBUTION QUESTIONS
+--------------------------------------------------------------------------
+
+The items below are redistributed by this repository without an identified
+grant of redistribution rights. They are listed so the position is explicit
+rather than implied, and they are pending review.
+
+    vendor/sepsyd_original/Sepsyd_original_paper.pdf          (233,792 bytes)
+    notebooks/reproduction/PublishedPaperCinC2019-423.pdf     (235,584 bytes)
+
+        Conference publications. A BSD 2-Clause license over example source
+        code does not grant rights over a paper. Computing in Cardiology
+        proceedings are widely readable online, but being readable is not the
+        same as being licensed for redistribution. Intended resolution: remove
+        the files and cite them by DOI/URL instead.
+
+    artifacts/models/v1/model.json
+    artifacts/models/v1/feature_config.json
+
+        A format conversion of the Sepsyd team's pre-trained challenge model
+        (originally f120d4e02n8010val434.pickle.dat). The authors published
+        inference code but stated no license for the trained weights.
+
+
+--------------------------------------------------------------------------
+5. DEPENDENCIES
+--------------------------------------------------------------------------
+
+Runtime dependencies are permissive and impose no copyleft obligation on this
+project: numpy (BSD-3), pandas (BSD-3), scikit-learn (BSD-3), joblib (BSD-3),
+psutil (BSD-3), xgboost (Apache-2.0), pyarrow (Apache-2.0), streamlit
+(Apache-2.0), apache-airflow (Apache-2.0), lightgbm (MIT), PyYAML (MIT),
+matplotlib (PSF-based), altair (BSD-3), requests (Apache-2.0), pytest (MIT).
+
+Each remains under its own license; this notice does not restate them.
+
+
+--------------------------------------------------------------------------
+6. THIS PROJECT'S OWN CODE
+--------------------------------------------------------------------------
+
+No root software license has been chosen yet, so the original source code in
+this repository is under default copyright, held jointly by its contributors.
+Choosing a license requires the agreement of all of them. See the licensing
+findings in the project documentation.

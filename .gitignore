@@ -48,6 +48,15 @@ data/registry/**
 artifacts/models/**
 artifacts/runs/**
 
+# Patient-level split assignment. One row per patient for the whole corpus,
+# carrying a clinical outcome (ever_septic) and length of stay (n_hours), so it
+# is a derived clinical dataset and is not redistributed from this repository.
+# Nothing reproducible is lost: artifacts/splits/holdout_v1.json keeps the seed,
+# the stratification strategy and the SHA-256 digest, and
+# `python scripts/create_frozen_holdout.py` regenerates the file bit-for-bit
+# (`--verify` proves it against that digest).
+artifacts/splits/*_patients.csv
+
 # Keep directory instructions/placeholders
 !**/.gitkeep
 !data/incoming/README.md

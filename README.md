@@ -46,10 +46,44 @@ Không có key hợp lệ → tự dùng template nội bộ, không cần cấu
 
 ## Dataset
 
-Dữ liệu training (PhysioNet/CinC Challenge 2019) đóng gói sẵn trên Kaggle:
-**https://www.kaggle.com/datasets/nguyenhoangthaotrinh/sepsyd-data**
+**Nguồn chuẩn:** PhysioNet/Computing in Cardiology Challenge 2019 —
+DOI [`10.13026/v64v-d857`](https://doi.org/10.13026/v64v-d857) ·
+<https://physionet.org/content/challenge-2019/1.0.0/>
 
-Chi tiết features, format file, cách chấm utility score: [`DATASET_OVERVIEW.md`](DATASET_OVERVIEW.md).
+Dữ liệu thuộc **ODC Open Database License (ODbL) v1.0**; phải chấp nhận điều khoản
+trên PhysioNet trước khi tải. Trích dẫn bắt buộc và danh sách artifact trong repo
+này được dẫn xuất từ dataset đó: xem [`NOTICE`](NOTICE).
+
+> Mirror Kaggle (`nguyenhoangthaotrinh/sepsyd-data`) chỉ là **bản sao tiện dụng**,
+> không phải nguồn chuẩn. Khi hai bên khác nhau, PhysioNet là đúng.
+
+### Lấy dataset và dựng lại `holdout_v1`
+
+Repo **không** chứa corpus đầy đủ, và cũng **không** chứa file phân chia
+`artifacts/splits/holdout_v1_patients.csv` — file đó có một dòng cho mỗi bệnh nhân
+trong 40,336 bệnh nhân, kèm nhãn lâm sàng, nên không được tái phân phối ở đây.
+Dựng lại tại máy:
+
+```bash
+# 1. Tải corpus chính thức (cần tài khoản PhysioNet + chấp nhận điều khoản)
+pwsh scripts/download_physionet_data.ps1
+
+# 2. Kiểm tra toàn vẹn (40,336 file, 1,552,210 patient-hours)
+python scripts/validate_physionet_dataset.py
+
+# 3. Dựng lại split đã đóng băng — tất định từ seed 42
+python scripts/create_frozen_holdout.py
+
+# 4. Chứng minh khớp digest đã ghi trong artifacts/splits/holdout_v1.json
+python scripts/create_frozen_holdout.py --verify
+```
+
+`artifacts/splits/holdout_v1.json` **có** trong repo và giữ `seed`, chiến lược phân
+tầng, cùng `assignment_sha256`. Nhờ vậy bất kỳ ai cũng chứng minh được họ dựng ra
+**đúng** split đã dùng cho [`docs/REFERENCE_BASELINE_V1.md`](docs/REFERENCE_BASELINE_V1.md).
+
+Chi tiết features, format file, cách chấm utility score:
+[`docs/DATASET_OVERVIEW.md`](docs/DATASET_OVERVIEW.md).
 
 ## Trạng thái hiện tại
 
@@ -110,3 +144,14 @@ Test suite kiểm tra DAG import/topology trên Airflow 3, batch detection và B
 | QA/QC | Mục 6.1, 7 | Streamlit UI, timeline/explanation, error handling, audit hooks | Contract/UI tests pass; demo đủ valid/invalid/low-quality cases |
 | Pipeline | Mục 6.2 | Monitoring, retrain orchestration, registry, champion–candidate gate, canary/rollback | Dry-run và rollback drill pass; artifact/version lineage đầy đủ |
 | Cả nhóm | Review chéo và demo | README, video, presentation, incident drill | Hai người review mỗi PR có ảnh hưởng data/model/safety |
+
+## Giấy phép & nguồn gốc
+
+Ba thứ tách biệt, đừng gộp làm một. Chi tiết đầy đủ ở [`NOTICE`](NOTICE).
+
+| | Tình trạng |
+|---|---|
+| **Mã nguồn của dự án** | **Chưa chọn giấy phép.** Mặc định bản quyền, do các thành viên đóng góp cùng nắm giữ. Nghĩa là hiện **chưa ai được cấp quyền tái sử dụng**. Chọn giấy phép cần sự đồng ý của tất cả người đóng góp. |
+| **Dữ liệu** | PhysioNet/CinC Challenge 2019 — DOI [`10.13026/v64v-d857`](https://doi.org/10.13026/v64v-d857), **ODbL v1.0** (yêu cầu ghi công + share-alike). Artifact dẫn xuất trong repo này theo cùng điều khoản ODbL. Trích dẫn bắt buộc: xem `NOTICE` mục 1. Repo **không** tái phân phối corpus. |
+| **Code bên thứ ba (Sepsyd)** | `vendor/sepsyd_original/` lấy từ `physionetchallenges/2019ChallengeEntries`. `LICENSE.txt` ở đó là **BSD 2-Clause, Copyright (c) 2019 PhysioNet** — nhưng nó phủ **khung code mẫu của PhysioNet**, không phải trọng số model hay phần logic riêng của team Sepsyd. |
+| ⚠️ **Chưa xác lập quyền tái phân phối** | Hai file PDF hội nghị (`vendor/sepsyd_original/Sepsyd_original_paper.pdf`, `notebooks/reproduction/PublishedPaperCinC2019-423.pdf`) và trọng số Sepsyd đã chuyển định dạng (`artifacts/models/v1/model.json`). Đang chờ xử lý — xem `NOTICE` mục 4. |
