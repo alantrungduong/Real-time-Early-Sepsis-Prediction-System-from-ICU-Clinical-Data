@@ -80,3 +80,11 @@ reports/*.json
 .watch_baseline.py
 .swap_baseline.json
 .baseline_monitor.log
+
+# Long-run checkpoints (cross-validation results; regenerable but expensive)
+.checkpoints/
+logs/baseline_run.log
+logs/baseline_monitor.log
+logs/.run_pid.json
+logs/.swap_base.json
+logs/watch_run.py

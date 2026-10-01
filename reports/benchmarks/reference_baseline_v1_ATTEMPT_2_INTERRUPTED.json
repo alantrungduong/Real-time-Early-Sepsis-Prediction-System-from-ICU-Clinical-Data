@@ -1,0 +1,37 @@
+{
+  "label": "reference_baseline_v1_ATTEMPT_2",
+  "outcome": "INTERRUPTED_BY_USER",
+  "not_a_failure": true,
+  "note": "The run was stopped intentionally because the user needed to shut down the machine. It was alive and computing at the moment of termination - this is NOT an OOM and NOT a training failure.",
+  "generated_at": "2026-09-30T11:23:08.588923+00:00",
+  "stopped_during_stage": "training_workflow (cross-validation; final_fit had not started)",
+  "progress_at_stop": {
+    "wall_elapsed_min": 91.6,
+    "cpu_total_min": 125.0,
+    "rss_gib_at_stop": 6.76,
+    "pagefile_gib_at_stop": 8.12,
+    "num_threads": 32,
+    "children": [],
+    "final_fit_started": false,
+    "holdout_touched": false,
+    "model_registered": false,
+    "result_written": false
+  },
+  "memory_conditions": {
+    "first_80_min": "heavy paging: peak RSS 8.24 GiB, swap growth up to +2.72 GiB",
+    "final_10_min": "pressure relieved after user freed RAM: swap growth +0.00 GiB, available rose to 10.26 GiB",
+    "implication": "Wall-clock from this partial run is NOT usable as a clean benchmark. No ML results were produced, so nothing needs to be discarded on correctness grounds."
+  },
+  "methodology_unchanged": {
+    "split": "holdout_v1 (untouched)",
+    "seed": 42,
+    "candidates": 3,
+    "search_n_splits": 3,
+    "finalization_n_splits": 10,
+    "n_features": 415,
+    "lookback_hours": 5,
+    "slope_optimisation": "retained (parity-verified)",
+    "current_model_json": "unchanged (v1 / sepsyd)"
+  },
+  "correction_to_attempt_1": "reference_baseline_v1_ATTEMPT_FAILED.json records attempt 1 as an OOM death. That conclusion was wrong: the process had NOT died. A monitoring bug (matching processes by cmdline, which returned nothing transiently) made it look gone. The same process (PID 28432) was still computing 80+ minutes later and is the run stopped here. The memory pressure recorded in that file was real; the death was not."
+}

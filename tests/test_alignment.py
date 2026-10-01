@@ -282,3 +282,47 @@ def test_real_config_alignment_survives_shuffling(multi_patient_frame, schema) -
         from_shuffled.labels(schema["label_column"]),
     )
     assert_keys_aligned(from_canonical.keys, from_shuffled.keys, "real config")
+
+
+# --------------------------------------------------------------------------
+# The property the removed groupby-diff assertion used to check
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3, 4])
+def test_canonicalization_guarantees_strict_monotonicity(seed: int) -> None:
+    """Sorting + duplicate rejection imply strictly increasing ICULOS per patient.
+
+    `canonicalize_patient_frame` no longer asserts this explicitly: it holds by
+    construction, and the O(n) check it replaced produced a false positive that
+    aborted a multi-hour training run. This test is what keeps the property
+    honest, across shuffled input and ragged per-patient stay lengths.
+    """
+    rng = np.random.default_rng(seed)
+    rows = []
+    for patient in range(40):
+        n_hours = int(rng.integers(1, 60))
+        for hour in range(1, n_hours + 1):
+            rows.append({"patient_id": f"p{patient:06d}", "ICULOS": hour,
+                         "source": "A", "HR": float(rng.normal(80, 10))})
+    frame = pd.DataFrame(rows).sample(frac=1.0, random_state=seed).reset_index(drop=True)
+
+    canonical = canonicalize_patient_frame(frame)
+
+    increments = canonical.groupby("patient_id", sort=False)["ICULOS"].diff().dropna()
+    assert (increments > 0).all(), "ICULOS must strictly increase within each patient"
+    assert canonical["patient_id"].is_monotonic_increasing
+    assert not canonical.duplicated(["patient_id", "ICULOS"]).any()
+    for _, group in canonical.groupby("patient_id", sort=False):
+        assert group["ICULOS"].is_monotonic_increasing
+
+
+def test_non_contiguous_iculos_is_preserved_not_rejected() -> None:
+    """Gaps in ICULOS are legitimate; only duplicates and disorder are not."""
+    frame = pd.DataFrame(
+        {"patient_id": ["p1"] * 4, "ICULOS": [5, 1, 99, 12],
+         "source": "A", "HR": [1.0, 2.0, 3.0, 4.0]}
+    )
+    canonical = canonicalize_patient_frame(frame)
+    assert canonical["ICULOS"].tolist() == [1, 5, 12, 99]
+    assert canonical["HR"].tolist() == [2.0, 1.0, 4.0, 3.0]

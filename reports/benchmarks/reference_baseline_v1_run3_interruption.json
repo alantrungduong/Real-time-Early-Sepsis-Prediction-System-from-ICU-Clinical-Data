@@ -1,0 +1,36 @@
+{
+  "run_label": "reference_baseline_v1",
+  "attempt": 3,
+  "pid": 12568,
+  "outcome": "RUNNING - survived a user-initiated hibernate",
+  "process_start_local": "2026-10-01T03:18:27",
+
+  "interruption": {
+    "type": "user_initiated_hibernate",
+    "reason": "User needed to power the machine off. Hibernate was chosen over shutdown specifically to preserve the in-flight run; this was NOT an OOM, a crash, or a training failure.",
+    "preparation": "hiberfil.sys was enlarged from 9.33 GiB (40% of RAM) to 23.34 GiB (100%) with 'powercfg /h /size 100', because ~21 GiB of non-discardable pages could not have fit in the default file.",
+    "entered_local": "2026-10-01T08:58:11",
+    "resumed_local": "2026-10-01T09:41:16",
+    "duration_seconds": 2585,
+    "evidence": [
+      "Microsoft-Windows-Power-Troubleshooter: SleepTime 2026-10-01T01:58:11Z (= 08:58:11 local, UTC+7), resume logged 2026-10-01 09:41:16",
+      "Kernel-Power event 42 (entering sleep) at 2026-10-01 08:58:13",
+      "hiberfil.sys mtime 2026-10-01 08:58, size 25,059,454,976 bytes (23.34 GiB)",
+      "PID 12568 StartTime remained 2026-10-01T03:18:27 across the power cycle; CPU time kept accumulating afterwards",
+      "Win32_OperatingSystem.LastBootUpTime unchanged (2026-09-30 15:03:01) - same boot session, i.e. a resume, not a reboot"
+    ]
+  },
+
+  "timing_impact": {
+    "affected_stage": "training_workflow",
+    "reported_seconds": 25526.64,
+    "hibernate_seconds_included": 2585,
+    "corrected_compute_seconds": 22941.64,
+    "verdict": "time.perf_counter() ADVANCED through the hibernation on this machine, so the reported figure is wall-clock including the 43m05s the machine was powered off.",
+    "how_this_was_established": "The CV checkpoint was written at 10:25:55. Subtracting the reported 25526.64s places the start of training_workflow at 03:20:29. Independently, process start (03:18:27) plus the measured development_read stage (124.37s) places it at 03:20:31. The two agree to 2 seconds, which is only possible if the hibernated interval was counted.",
+    "action_required": "Use corrected_compute_seconds for any scalability comparison against the Phase 1 PySpark run. The raw reported_seconds for training_workflow is NOT a clean single-machine systems measurement.",
+    "additional_caveat": "Independently of the hibernation, this run executed under heavy memory pressure (committed 38.35 GiB against 23.34 GiB of physical RAM, available RAM near zero, active paging). The systems timing for this attempt should be treated as an upper bound, not a clean baseline. ML metrics (AUPRC, utility) are unaffected."
+  },
+
+  "ml_validity": "Unaffected. Hibernation suspends and restores process state exactly; it does not alter computation. The cross-validation result was written to .checkpoints/reference_baseline_v1_cv_result.joblib at 2026-10-01 10:25:55 and is reusable via the runner's resume path."
+}

@@ -1,0 +1,10 @@
+18:12:00 watch=0.0min rss=4.43 peak=4.43 pagefile=10.06 avail=2.95 swap_delta=+0.00 cpu_60s=0s stage=final_fit/eval
+18:13:00 watch=1.0min rss=3.78 peak=4.43 pagefile=9.42 avail=3.95 swap_delta=+1.04 cpu_60s=60s stage=final_fit/eval
+18:14:01 watch=2.0min rss=3.78 peak=4.43 pagefile=9.41 avail=4.60 swap_delta=+0.90 cpu_60s=60s stage=final_fit/eval
+18:15:01 watch=3.0min rss=3.78 peak=4.43 pagefile=9.41 avail=5.15 swap_delta=+0.75 cpu_60s=59s stage=final_fit/eval
+18:16:01 watch=4.0min rss=3.14 peak=4.43 pagefile=9.42 avail=5.30 swap_delta=+0.64 cpu_60s=60s stage=final_fit/eval
+18:17:01 watch=5.0min rss=0.30 peak=4.43 pagefile=10.01 avail=7.78 swap_delta=+0.05 cpu_60s=57s stage=final_fit/eval
+18:18:01 watch=6.0min rss=1.12 peak=4.43 pagefile=10.32 avail=10.26 swap_delta=+0.00 cpu_60s=59s stage=final_fit/eval
+18:19:01 watch=7.0min rss=1.91 peak=4.43 pagefile=10.70 avail=9.64 swap_delta=+0.00 cpu_60s=60s stage=final_fit/eval
+18:20:01 watch=8.0min rss=1.92 peak=4.43 pagefile=10.71 avail=8.99 swap_delta=+0.00 cpu_60s=59s stage=final_fit/eval
+18:21:01 watch=9.0min rss=2.17 peak=4.43 pagefile=8.06 avail=8.68 swap_delta=+0.02 cpu_60s=68s stage=final_fit/eval

@@ -1,9 +1,9 @@
 {
   "label": "reference_baseline_v1_ATTEMPT_1",
-  "outcome": "FAILED_OUT_OF_MEMORY",
+  "outcome": "NOT_A_FAILURE__MONITORING_FALSE_POSITIVE",
   "generated_at": "2026-09-30T10:44:16.910064+00:00",
   "failed_during_stage": "training_workflow",
-  "failure_description": "The process was terminated by the OS during the 3-fold hyperparameter search phase of run_training_workflow. No Python traceback was emitted, the result file was never written, and no model was registered. Windows MemCompression was holding 6.6 GiB immediately afterwards, indicating severe system-wide memory pressure rather than a defect in the pipeline.",
+  "failure_description": "SUPERSEDED - see superseded_notice. The process was terminated by the OS during the 3-fold hyperparameter search phase of run_training_workflow. No Python traceback was emitted, the result file was never written, and no model was registered. Windows MemCompression was holding 6.6 GiB immediately afterwards, indicating severe system-wide memory pressure rather than a defect in the pipeline.",
   "methodology_changed": false,
   "configuration": {
     "split": "holdout_v1",
@@ -384,5 +384,13 @@
     "numpy": "2.3.5",
     "xgboost": "3.2.0",
     "scikit_learn": "1.7.2"
+  },
+  "superseded_notice": {
+    "corrected_at": "2026-10-01T08:00:34.644726+00:00",
+    "original_outcome_recorded": "FAILED_OUT_OF_MEMORY",
+    "what_was_wrong": "This file originally recorded attempt 1 as an out-of-memory death at 46.9 minutes. That conclusion was incorrect. The process (PID 28432) had NOT died. The monitor matched processes by cmdline, which transiently returned nothing, and the absence was misread as termination.",
+    "what_actually_happened": "The same process kept computing for 80+ more minutes and is the run later recorded in reference_baseline_v1_ATTEMPT_2_INTERRUPTED.json, which the user stopped deliberately to shut the machine down. Attempt 1 and attempt 2 are the SAME process, not two runs.",
+    "what_in_this_file_is_still_true": "The memory evidence. The paging, the 8.24 GiB peak RSS and the 0.84 GiB minimum available RAM were all really measured. Only the death was imaginary.",
+    "superseded_by": "reports/baseline/reference_baseline_v1.json (attempt 3, completed)"
   }
 }

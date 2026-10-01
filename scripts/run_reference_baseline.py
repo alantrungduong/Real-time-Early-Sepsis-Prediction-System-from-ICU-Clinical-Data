@@ -175,6 +175,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="Score only the first N hold-out patients with Sepsyd")
     parser.add_argument("--skip-sepsyd", action="store_true")
     parser.add_argument("--output-dir", default=str(_ROOT / "reports" / "baseline"))
+    parser.add_argument("--checkpoint-dir", default=str(_ROOT / ".checkpoints"),
+                        help="Where the cross-validation result is checkpointed")
+    parser.add_argument("--no-resume", action="store_true",
+                        help="Ignore an existing CV checkpoint and recompute from scratch")
     args = parser.parse_args(argv)
 
     config = load_config()
@@ -211,8 +215,24 @@ def main(argv: list[str] | None = None) -> int:
 
     from src.pipelines.training.cv_search import run_training_workflow
 
+    # Cross-validation is by far the longest stage. Checkpoint its result so a
+    # later failure cannot discard hours of completed folds, as happened once.
+    checkpoint = Path(args.checkpoint_dir) / f"{args.label}_cv_result.joblib"
+    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+
     with bench.stage("training_workflow", rows=n_dev_rows, patients=len(development_ids)) as record:
-        cv_result = run_training_workflow(development, config, schema)
+        if checkpoint.is_file() and not args.no_resume:
+            import joblib
+
+            cv_result = joblib.load(checkpoint)
+            record["resumed_from_checkpoint"] = str(checkpoint)
+            print(f"    resumed cross-validation from {checkpoint}", flush=True)
+        else:
+            cv_result = run_training_workflow(development, config, schema)
+            import joblib
+
+            joblib.dump(cv_result, checkpoint)
+            record["checkpoint_written"] = str(checkpoint)
         record["mean_auprc"] = cv_result["mean_auprc"]
         record["std_auprc"] = cv_result["std_auprc"]
         record["mean_utility"] = cv_result["mean_utility"]
