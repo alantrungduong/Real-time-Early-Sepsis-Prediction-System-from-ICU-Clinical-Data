@@ -97,3 +97,12 @@ logs/baseline_monitor.log
 logs/.run_pid.json
 logs/.swap_base.json
 logs/watch_run.py
+
+# Phase 1 (PySpark): local data lake, Spark scratch, and build outputs
+data/lake/
+.spark_tmp/
+spark-warehouse/
+metastore_db/
+derby.log
+tools/hadoop-windows-shim/build/
+.checkpoints/streaming/

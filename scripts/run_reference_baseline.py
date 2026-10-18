@@ -49,7 +49,7 @@ from src.pipelines.processing.feature_builder import canonicalize_patient_frame
 from src.pipelines.processing.silver_pipeline import _read_patient
 from src.pipelines.registry.model_registry import register_model
 from src.pipelines.splits.holdout import DEVELOPMENT, HOLDOUT, load_split, split_patient_ids
-from src.pipelines.training.evaluator import _metric_set
+from src.pipelines.training.evaluator import _metric_set, cohort_metrics  # noqa: F401
 from src.pipelines.training.trainer import train_final_model
 
 
@@ -61,36 +61,6 @@ def _read_patients(raw_dir: Path, wanted: set[str], schema: dict) -> pd.DataFram
     return canonicalize_patient_frame(
         pd.concat([_read_patient(path, schema) for path in paths], ignore_index=True)
     )
-
-
-def _cohort_metrics(
-    labels: np.ndarray,
-    probabilities: np.ndarray,
-    groups: np.ndarray,
-    sources: np.ndarray,
-    threshold: float,
-) -> dict[str, Any]:
-    """Full plus per-hospital-system metrics, all from the same metric function."""
-    results = {"Full": _metric_set(labels, probabilities, groups, threshold)}
-    for cohort in sorted(set(sources.tolist())):
-        mask = sources == cohort
-        if mask.sum() == 0:
-            continue
-        cohort_labels = labels[mask]
-        if len(set(cohort_labels.tolist())) < 2:
-            results[f"Set{cohort}"] = {
-                "skipped": "cohort has a single label class; AUROC/AUPRC undefined",
-                "n_rows": int(mask.sum()),
-            }
-            continue
-        results[f"Set{cohort}"] = _metric_set(
-            cohort_labels, probabilities[mask], groups[mask], threshold
-        )
-        results[f"Set{cohort}"]["n_rows"] = int(mask.sum())
-        results[f"Set{cohort}"]["n_patients"] = int(len(set(groups[mask].tolist())))
-    results["Full"]["n_rows"] = int(len(labels))
-    results["Full"]["n_patients"] = int(len(set(groups.tolist())))
-    return results
 
 
 def _evaluate_team_v1(model_dir: Path, frame: pd.DataFrame, config: dict, schema: dict):
@@ -119,7 +89,7 @@ def _evaluate_team_v1(model_dir: Path, frame: pd.DataFrame, config: dict, schema
     labels = built.labels(schema["label_column"]).astype(int)
     groups = built.groups()
     sources = built.frame["source"].astype(str).to_numpy()
-    return _cohort_metrics(labels, probabilities, groups, sources, threshold), threshold
+    return cohort_metrics(labels, probabilities, groups, sources, threshold), threshold
 
 
 def _evaluate_sepsyd(frame: pd.DataFrame, schema: dict, limit_patients: int | None):
@@ -151,7 +121,7 @@ def _evaluate_sepsyd(frame: pd.DataFrame, schema: dict, limit_patients: int | No
         if index % 500 == 0:
             print(f"    sepsyd: {index:,}/{len(sampled):,} patients", flush=True)
 
-    metrics = _cohort_metrics(
+    metrics = cohort_metrics(
         np.concatenate(all_labels),
         np.concatenate(all_probs),
         np.concatenate(all_groups),

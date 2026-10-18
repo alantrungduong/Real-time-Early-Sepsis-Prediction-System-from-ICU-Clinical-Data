@@ -41,6 +41,36 @@ def _metric_set(labels: np.ndarray, probabilities: np.ndarray, groups: np.ndarra
     }
 
 
+def cohort_metrics(
+    labels: np.ndarray,
+    probabilities: np.ndarray,
+    groups: np.ndarray,
+    sources: np.ndarray,
+    threshold: float,
+) -> dict[str, Any]:
+    """Full plus per-hospital-system metrics, all from the same metric function."""
+    results = {"Full": _metric_set(labels, probabilities, groups, threshold)}
+    for cohort in sorted(set(sources.tolist())):
+        mask = sources == cohort
+        if mask.sum() == 0:
+            continue
+        cohort_labels = labels[mask]
+        if len(set(cohort_labels.tolist())) < 2:
+            results[f"Set{cohort}"] = {
+                "skipped": "cohort has a single label class; AUROC/AUPRC undefined",
+                "n_rows": int(mask.sum()),
+            }
+            continue
+        results[f"Set{cohort}"] = _metric_set(
+            cohort_labels, probabilities[mask], groups[mask], threshold
+        )
+        results[f"Set{cohort}"]["n_rows"] = int(mask.sum())
+        results[f"Set{cohort}"]["n_patients"] = int(len(set(groups[mask].tolist())))
+    results["Full"]["n_rows"] = int(len(labels))
+    results["Full"]["n_patients"] = int(len(set(groups.tolist())))
+    return results
+
+
 def evaluate_model(
     model_dir: str | Path,
     frame: pd.DataFrame,
