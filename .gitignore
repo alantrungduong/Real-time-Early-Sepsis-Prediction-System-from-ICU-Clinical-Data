@@ -106,3 +106,8 @@ metastore_db/
 derby.log
 tools/hadoop-windows-shim/build/
 .checkpoints/streaming/
+logs/*.log
+# Streaming demo inputs/outputs carry per-patient clinical values
+data/lake_demo/
+data/stream_input/
+data/**/*.jsonl

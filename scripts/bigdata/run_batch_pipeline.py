@@ -78,7 +78,12 @@ def _split_assignments():
     return table, metadata
 
 
-def _raw_source(raw_dir: Path, sample: int | None):
+def _raw_source(raw_dir: str, sample: int | None):
+    if raw_dir.startswith(("hdfs://", "file://")):
+        if sample:
+            raise SystemExit("--sample-patients is only supported for a local --raw-dir")
+        return raw_dir
+    raw_dir = Path(raw_dir)
     if not sample:
         return raw_dir.resolve().as_posix()
     files = sorted(raw_dir.rglob("*.psv"), key=lambda p: p.stem)
@@ -116,7 +121,7 @@ def run(args: argparse.Namespace) -> dict:
 
     if "bronze" in stages:
         with timer.stage("bronze_ingest") as record:
-            source = _raw_source(Path(args.raw_dir), args.sample_patients)
+            source = _raw_source(args.raw_dir, args.sample_patients)
             raw = bronze.read_raw_psv(spark, source, batch_id=args.label)
             bronze.write_bronze(raw, paths["bronze"])
             written = spark.read.parquet(paths["bronze"])

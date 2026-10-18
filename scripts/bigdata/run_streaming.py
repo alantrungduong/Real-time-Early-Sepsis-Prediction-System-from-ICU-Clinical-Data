@@ -48,6 +48,24 @@ def _serving_default(root: str) -> str:
     return f"{root}/serving"
 
 
+def _drain(query, max_wait_seconds: float = 300.0) -> bool:
+    """Wait until ``query`` has no unread input and no trigger in flight.
+
+    ``stop()`` interrupts a running micro-batch, leaving delivered events
+    unscored until the next start, so a timed run drains first.
+    ``processAllAvailable()`` cannot be used: with a processing-time state
+    timeout Spark runs a no-data batch on every trigger, and that call then
+    never returns.
+    """
+    deadline = time.time() + max_wait_seconds
+    while query.isActive and time.time() < deadline:
+        status = query.status
+        if not status["isDataAvailable"] and not status["isTriggerActive"]:
+            return True
+        time.sleep(0.5)
+    return False
+
+
 def run(args: argparse.Namespace) -> dict:
     root = args.lake_root or lake_root()
     serving = args.serving_dir or _serving_default(root)
@@ -163,6 +181,8 @@ def run(args: argparse.Namespace) -> dict:
             deadline = started + args.run_seconds if args.run_seconds else None
             while all(q.isActive for q in (bronze_query, scoring_query)):
                 if deadline and time.time() >= deadline:
+                    for query in (bronze_query, scoring_query):
+                        _drain(query)
                     break
                 time.sleep(2)
     finally:

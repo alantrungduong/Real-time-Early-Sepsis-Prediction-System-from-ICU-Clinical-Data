@@ -1,0 +1,118 @@
+{
+  "label": "demo_local_stream",
+  "generated_at": "2026-10-18T18:21:35.748753+00:00",
+  "source": "files",
+  "paths": {
+    "bronze": "D:/IUH/Y5_HK1/BigData/FinalTerm/Early-Sepsis-Prediction-from-ICU-Clinical-Data/data/lake_demo/bronze/stream_events",
+    "silver": "D:/IUH/Y5_HK1/BigData/FinalTerm/Early-Sepsis-Prediction-from-ICU-Clinical-Data/data/lake_demo/silver/stream_events",
+    "gold_scores": "D:/IUH/Y5_HK1/BigData/FinalTerm/Early-Sepsis-Prediction-from-ICU-Clinical-Data/data/lake_demo/gold/stream_scores",
+    "gold_alerts": "D:/IUH/Y5_HK1/BigData/FinalTerm/Early-Sepsis-Prediction-from-ICU-Clinical-Data/data/lake_demo/gold/stream_alerts",
+    "serving_scores": "D:/IUH/Y5_HK1/BigData/FinalTerm/Early-Sepsis-Prediction-from-ICU-Clinical-Data/data/lake/serving/stream_scores",
+    "serving_alerts": "D:/IUH/Y5_HK1/BigData/FinalTerm/Early-Sepsis-Prediction-from-ICU-Clinical-Data/data/lake/serving/stream_alerts"
+  },
+  "checkpoints": "D:/IUH/Y5_HK1/BigData/FinalTerm/Early-Sepsis-Prediction-from-ICU-Clinical-Data/data/lake_demo/_checkpoints/streaming/demo_local_stream",
+  "model": {
+    "name": "reference_baseline_v1",
+    "sha256": "81fa34ffb93b36a54a13cd5417a8cfadb3270e3a96f3aaaee6c628985a8c60f3",
+    "threshold": 0.45
+  },
+  "run_seconds": 84.1,
+  "errors": {},
+  "batches": [
+    {
+      "batch_id": 0,
+      "rows": 20,
+      "alerts": 1,
+      "late_rows": 0,
+      "ingest_to_score_ms_p50": 9449,
+      "ingest_to_score_ms_p95": 10990,
+      "ingest_to_score_ms_max": 10990
+    },
+    {
+      "batch_id": 1,
+      "rows": 50,
+      "alerts": 1,
+      "late_rows": 0,
+      "ingest_to_score_ms_p50": 5178,
+      "ingest_to_score_ms_p95": 6687,
+      "ingest_to_score_ms_max": 6687
+    },
+    {
+      "batch_id": 2,
+      "rows": 20,
+      "alerts": 2,
+      "late_rows": 0,
+      "ingest_to_score_ms_p50": 4607,
+      "ingest_to_score_ms_p95": 6020,
+      "ingest_to_score_ms_max": 6020
+    },
+    {
+      "batch_id": 3,
+      "rows": 30,
+      "alerts": 1,
+      "late_rows": 0,
+      "ingest_to_score_ms_p50": 6350,
+      "ingest_to_score_ms_p95": 6819,
+      "ingest_to_score_ms_max": 6819
+    }
+  ],
+  "rows_scored": 120,
+  "alerts": 5,
+  "scoring_progress_tail": [
+    {
+      "batchId": 2,
+      "numInputRows": 22,
+      "inputRowsPerSecond": 2.6,
+      "processedRowsPerSecond": 3.0,
+      "durationMs": 7272
+    },
+    {
+      "batchId": 3,
+      "numInputRows": 32,
+      "inputRowsPerSecond": 4.4,
+      "processedRowsPerSecond": 4.1,
+      "durationMs": 7722
+    },
+    {
+      "batchId": 4,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 3
+    },
+    {
+      "batchId": 4,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 3
+    },
+    {
+      "batchId": 4,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 4
+    }
+  ],
+  "state_rows_last": 10,
+  "executors": {
+    "master": "local[4]",
+    "app_id": "local-1792347604356",
+    "default_parallelism": 4,
+    "executors": [
+      {
+        "id": "driver",
+        "host_port": "desktop-g2megq7-1.tailb17cb2.ts.net.:65361",
+        "cores": 4,
+        "completed_tasks": 98,
+        "failed_tasks": 0,
+        "task_time_ms": 94260,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 0,
+    "worker_tasks": 0,
+    "driver_tasks": 98
+  }
+}

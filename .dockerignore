@@ -1,0 +1,4 @@
+# The build only needs docker/requirements-spark.txt; the repository is
+# bind-mounted at run time. Keep the build context tiny.
+*
+!docker/requirements-spark.txt
