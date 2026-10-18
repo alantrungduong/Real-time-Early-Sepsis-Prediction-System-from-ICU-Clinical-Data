@@ -1,0 +1,300 @@
+{
+  "label": "spark_cluster_1x",
+  "generated_at": "2026-10-18T18:23:04.741048+00:00",
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2 (#1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025)",
+    "cpu": "",
+    "cpu_cores_physical": 6,
+    "cpu_cores_logical": 12,
+    "ram_total_gib": 11.35,
+    "ram_available_gib_at_start": 8.31,
+    "python": "3.12.15",
+    "spark": "4.1.3",
+    "java": "openjdk version \"17.0.20.1\" 2026-08-18",
+    "spark_master": "spark://spark-master:7077",
+    "default_parallelism": 4,
+    "shuffle_partitions": "48"
+  },
+  "lake": {
+    "bronze": "hdfs://namenode:8020/sepsis/bronze/physionet_raw",
+    "silver": "hdfs://namenode:8020/sepsis/silver/patient_hours",
+    "gold_features": "hdfs://namenode:8020/sepsis/gold/features_v1",
+    "gold_predictions": "hdfs://namenode:8020/sepsis/gold/predictions_v1"
+  },
+  "model": {
+    "name": "reference_baseline_v1",
+    "sha256": "81fa34ffb93b36a54a13cd5417a8cfadb3270e3a96f3aaaee6c628985a8c60f3",
+    "threshold": 0.45,
+    "n_features": 415
+  },
+  "stages_requested": [
+    "bronze",
+    "silver",
+    "gold",
+    "score",
+    "evaluate"
+  ],
+  "sample_patients": null,
+  "silver_quality": {
+    "n_rows": 1552210,
+    "n_patients": 40336,
+    "septic_rows": 27916,
+    "rows_by_source": {
+      "A": 790215,
+      "B": 761995
+    },
+    "patients_by_split": {
+      "holdout": 8067,
+      "development": 32269
+    },
+    "violations": {
+      "bad_patient_ids": 0,
+      "null_iculos": 0,
+      "bad_labels": 0,
+      "duplicate_keys": 0,
+      "non_increasing_iculos_in_file_order": 0
+    },
+    "outside_physiological_range_retained": {
+      "HR": 0,
+      "O2Sat": 14,
+      "Temp": 0
+    },
+    "missing_fraction": {
+      "HR": 0.098826,
+      "O2Sat": 0.130611,
+      "Temp": 0.661627,
+      "SBP": 0.14577,
+      "MAP": 0.124513,
+      "DBP": 0.313459,
+      "Resp": 0.153546,
+      "EtCO2": 0.962868,
+      "BaseExcess": 0.94579,
+      "HCO3": 0.958106,
+      "FiO2": 0.916658,
+      "pH": 0.930697,
+      "PaCO2": 0.944401,
+      "SaO2": 0.965494,
+      "AST": 0.983776,
+      "BUN": 0.931344,
+      "Alkalinephos": 0.983932,
+      "Calcium": 0.941161,
+      "Chloride": 0.954603,
+      "Creatinine": 0.939044,
+      "Bilirubin_direct": 0.998074,
+      "Glucose": 0.828943,
+      "Lactate": 0.973299,
+      "Magnesium": 0.936896,
+      "Phosphate": 0.959863,
+      "Potassium": 0.906891,
+      "Bilirubin_total": 0.985092,
+      "TroponinI": 0.990477,
+      "Hct": 0.91146,
+      "Hgb": 0.926176,
+      "PTT": 0.970559,
+      "WBC": 0.935932,
+      "Fibrinogen": 0.993402,
+      "Platelets": 0.940595,
+      "Age": 0.0,
+      "Gender": 0.0,
+      "Unit1": 0.394251,
+      "Unit2": 0.394251,
+      "HospAdmTime": 5e-06,
+      "ICULOS": 0.0
+    },
+    "passed": true
+  },
+  "split": {
+    "split_version": "holdout_v1",
+    "seed": 42,
+    "assignment_sha256": "sha256:5d9acaa60d35c59f68fe01d4b1834309a72908b464e531a127ec070109890ff1"
+  },
+  "holdout_metrics": {
+    "Full": {
+      "AUROC": 0.8286290605520931,
+      "AUPRC": 0.11486131012141311,
+      "Accuracy": 0.8249076591147385,
+      "F1": 0.11827767167915777,
+      "Precision": 0.0649602482063215,
+      "Sensitivity": 0.6599212034383954,
+      "Specificity": 0.8278969107622024,
+      "FalsePositiveRate": 0.17210308923779766,
+      "Utility": 0.3926266741594099,
+      "ConfusionMatrix": {
+        "tn": 255157,
+        "fp": 53042,
+        "fn": 1899,
+        "tp": 3685
+      },
+      "n_rows": 313783,
+      "n_patients": 8067
+    },
+    "SetA": {
+      "AUROC": 0.8116605576885313,
+      "AUPRC": 0.11003720150788056,
+      "Accuracy": 0.7867252841518336,
+      "F1": 0.12020919522285536,
+      "Precision": 0.06599622878692646,
+      "Sensitivity": 0.6732730982220927,
+      "Specificity": 0.7892348060421247,
+      "FalsePositiveRate": 0.21076519395787532,
+      "Utility": 0.4064940855064082,
+      "ConfusionMatrix": {
+        "tn": 122419,
+        "fp": 32692,
+        "fn": 1121,
+        "tp": 2310
+      },
+      "n_rows": 158542,
+      "n_patients": 4067
+    },
+    "SetB": {
+      "AUROC": 0.8386520621042699,
+      "AUPRC": 0.12410440294629153,
+      "Accuracy": 0.8639019331233373,
+      "F1": 0.11516877460423822,
+      "Precision": 0.06329113924050633,
+      "Sensitivity": 0.6386437529029262,
+      "Specificity": 0.8670699205685619,
+      "FalsePositiveRate": 0.13293007943143811,
+      "Utility": 0.37027807928087714,
+      "ConfusionMatrix": {
+        "tn": 132738,
+        "fp": 20350,
+        "fn": 778,
+        "tp": 1375
+      },
+      "n_rows": 155241,
+      "n_patients": 4000
+    }
+  },
+  "frozen_metric_comparison": {
+    "Full.AUROC": {
+      "spark": 0.8286290605520931,
+      "frozen_pandas": 0.8286290602615615,
+      "abs_diff": 2.905315987788981e-10
+    },
+    "Full.AUPRC": {
+      "spark": 0.11486131012141311,
+      "frozen_pandas": 0.1148613101140538,
+      "abs_diff": 7.35930760775716e-12
+    },
+    "Full.Utility": {
+      "spark": 0.3926266741594099,
+      "frozen_pandas": 0.3926266741594099,
+      "abs_diff": 0.0
+    },
+    "SetA.AUROC": {
+      "spark": 0.8116605576885313,
+      "frozen_pandas": 0.8116605539304456,
+      "abs_diff": 3.758085731497829e-09
+    },
+    "SetA.AUPRC": {
+      "spark": 0.11003720150788056,
+      "frozen_pandas": 0.11003719924885304,
+      "abs_diff": 2.2590275206013644e-09
+    },
+    "SetA.Utility": {
+      "spark": 0.4064940855064082,
+      "frozen_pandas": 0.4064940855064082,
+      "abs_diff": 0.0
+    },
+    "SetB.AUROC": {
+      "spark": 0.8386520621042699,
+      "frozen_pandas": 0.8386520636212674,
+      "abs_diff": 1.5169975275952652e-09
+    },
+    "SetB.AUPRC": {
+      "spark": 0.12410440294629153,
+      "frozen_pandas": 0.12410440550419276,
+      "abs_diff": 2.5579012241649934e-09
+    },
+    "SetB.Utility": {
+      "spark": 0.37027807928087714,
+      "frozen_pandas": 0.37027807928087714,
+      "abs_diff": 0.0
+    }
+  },
+  "reproduces_frozen_metrics_exactly": false,
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261018182255-0000",
+    "default_parallelism": 4,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.7:37783",
+        "cores": 2,
+        "completed_tasks": 115,
+        "failed_tasks": 0,
+        "task_time_ms": 672097,
+        "is_active": true
+      },
+      {
+        "id": "1",
+        "host_port": "172.19.0.6:34373",
+        "cores": 2,
+        "completed_tasks": 111,
+        "failed_tasks": 0,
+        "task_time_ms": 673313,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "spark-client:39711",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 478137,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 2,
+    "worker_tasks": 226,
+    "driver_tasks": 0
+  },
+  "stages": [
+    {
+      "stage": "bronze_ingest",
+      "rows": 1552210,
+      "files": 40336,
+      "seconds": 130.961,
+      "peak_tree_rss_gib": 1.013,
+      "host_cpu_seconds": 851.0,
+      "rows_per_sec": 11852.4
+    },
+    {
+      "stage": "silver_transform",
+      "rows": 1552210,
+      "patients": 40336,
+      "seconds": 63.621,
+      "peak_tree_rss_gib": 1.183,
+      "host_cpu_seconds": 423.0,
+      "rows_per_sec": 24397.8
+    },
+    {
+      "stage": "gold_features",
+      "rows": 1552210,
+      "seconds": 158.433,
+      "peak_tree_rss_gib": 1.221,
+      "host_cpu_seconds": 1215.9,
+      "rows_per_sec": 9797.3
+    },
+    {
+      "stage": "gold_inference",
+      "rows": 1552210,
+      "seconds": 29.022,
+      "peak_tree_rss_gib": 1.219,
+      "host_cpu_seconds": 216.9,
+      "rows_per_sec": 53484.1
+    },
+    {
+      "stage": "holdout_evaluation",
+      "rows": 313783,
+      "seconds": 60.993,
+      "peak_tree_rss_gib": 1.373,
+      "host_cpu_seconds": 120.0,
+      "rows_per_sec": 5144.6
+    }
+  ],
+  "total_seconds": 444.002
+}

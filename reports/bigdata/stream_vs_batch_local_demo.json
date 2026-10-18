@@ -1,0 +1,16 @@
+{
+  "label": "stream_vs_batch_local_demo",
+  "generated_at": "2026-10-18T18:27:08.838103+00:00",
+  "patients": 10,
+  "streamed_patient_hours": 120,
+  "rows_scored_more_than_once": 0,
+  "streamed_hours_missing_from_batch": 0,
+  "late_rows": 0,
+  "on_time_rows_compared": 120,
+  "on_time_rows_bit_identical": 120,
+  "rows_not_downstream_of_a_late_event": 120,
+  "those_rows_bit_identical": 120,
+  "max_abs_diff": 0.0,
+  "prediction_disagreements": 0,
+  "passed": true
+}

@@ -85,6 +85,31 @@ tầng, cùng `assignment_sha256`. Nhờ vậy bất kỳ ai cũng chứng minh 
 Chi tiết features, format file, cách chấm utility score:
 [`docs/DATASET_OVERVIEW.md`](docs/DATASET_OVERVIEW.md).
 
+## Big Data pipeline (Phase 1)
+
+Hệ thống cảnh báo sớm sepsis thời gian thực trên **Spark 4.1 + HDFS + Kafka**:
+
+```
+ICU events → Kafka → Spark Structured Streaming → Bronze/Silver/Gold → 415 features
+           → frozen reference_baseline_v1 → alerts → Streamlit "Real-time pipeline"
+```
+
+- **Batch PySpark** (`scripts/bigdata/run_batch_pipeline.py`): Bronze → Silver → Gold → inference
+  trên toàn bộ 40,336 bệnh nhân; tái lập **chính xác** metric hold-out đã đóng băng
+  (AUPRC 0.114861, Utility 0.392627, sai lệch = 0).
+- **Parity Pandas ↔ Spark** từng họ feature (`tests/test_spark_parity.py`): ma trận 415 chiều và
+  xác suất khớp **bitwise**.
+- **Streaming** (`scripts/bigdata/run_streaming.py`): state theo bệnh nhân, chống trùng, sự kiện muộn,
+  khôi phục từ checkpoint; điểm streaming = điểm batch cho cùng giờ ICU.
+- **Cluster Docker** (`docker/compose.yaml`): HDFS (1 NameNode + 2 DataNode), Spark standalone
+  (1 master + 2 worker), Kafka KRaft.
+
+Hướng dẫn chạy: [`docs/RUNBOOK_BIGDATA.md`](docs/RUNBOOK_BIGDATA.md) ·
+Kiến trúc: [`docs/BIGDATA_ARCHITECTURE.md`](docs/BIGDATA_ARCHITECTURE.md) ·
+Kết quả & benchmark: [`docs/BIGDATA_FINAL_REPORT.md`](docs/BIGDATA_FINAL_REPORT.md)
+
+> Nguyên mẫu nghiên cứu — **không phải công cụ chẩn đoán lâm sàng**.
+
 ## Trạng thái hiện tại
 
 - MVP prediction app với pipeline `sepsyd` (model v1 gốc đã chuyển sang XGBoost JSON).

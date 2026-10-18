@@ -114,8 +114,19 @@ def get_spark(
                 os.environ["PYSPARK_SUBMIT_ARGS"] = f'--driver-class-path "{jar}" pyspark-shell'
             conf["spark.hadoop.fs.file.impl"] = SHIM_CLASS
             conf["spark.hadoop.fs.file.impl.disable.cache"] = "true"
-    elif driver_memory:
-        conf["spark.driver.memory"] = driver_memory
+    else:
+        # Advertise this container's own IP: several `compose run` containers of
+        # one service share its DNS alias, so a hostname could route executors
+        # to the wrong container.
+        import socket
+
+        conf["spark.driver.host"] = socket.gethostbyname(socket.gethostname())
+        memory = driver_memory or os.environ.get("SPARK_DRIVER_MEMORY")
+        if memory:
+            conf["spark.driver.memory"] = memory
+        executor_memory = os.environ.get("SPARK_EXECUTOR_MEMORY")
+        if executor_memory:
+            conf["spark.executor.memory"] = executor_memory
 
     conf.update(extra_conf or {})
     builder = SparkSession.builder.master(master).appName(app_name)

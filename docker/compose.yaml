@@ -1,0 +1,144 @@
+# Local Big Data stack for the sepsis pipeline.
+#
+#   docker compose -f docker/compose.yaml up -d                       # HDFS + Spark
+#   docker compose -f docker/compose.yaml --profile streaming up -d   # + Kafka
+#   docker compose -f docker/compose.yaml run --rm spark-client <cmd> # run a job
+#
+# The repository is bind-mounted at /opt/sepsis in every Spark container, so
+# the driver and the executors import the same code and read the same frozen
+# model and split manifest. HDFS blocks live in named volumes (see
+# docs/BIGDATA_ARCHITECTURE.md for why not a Windows bind mount).
+name: sepsis-bigdata
+
+x-spark: &spark
+  image: sepsis-spark:4.1.3
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile.spark
+  volumes:
+    - ..:/opt/sepsis
+  networks: [sepsis]
+  restart: unless-stopped
+
+x-hadoop: &hadoop
+  image: apache/hadoop:3.4.1
+  env_file: hadoop.env
+  user: root
+  networks: [sepsis]
+  restart: unless-stopped
+
+services:
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    environment:
+      ENSURE_NAMENODE_DIR: /hadoop/dfs/name
+      HADOOP_HEAPSIZE_MAX: 512m
+    ports: ["9870:9870"]
+    volumes:
+      # Mounted on the parent: the image formats the namenode only when
+      # ENSURE_NAMENODE_DIR does not exist yet, and a volume mounted on that
+      # exact path always exists (empty), so the format would be skipped.
+      - hdfs-name:/hadoop/dfs
+      # Read-only view of the raw corpus, for `hdfs dfs -put` into the landing zone.
+      - ../data/raw:/landing/physionet:ro
+    mem_limit: 900m
+
+  datanode-1:
+    <<: *hadoop
+    hostname: datanode-1
+    command: ["hdfs", "datanode"]
+    environment: { HADOOP_HEAPSIZE_MAX: 384m }
+    volumes: [hdfs-data-1:/hadoop/dfs]
+    depends_on: [namenode]
+    mem_limit: 640m
+
+  datanode-2:
+    <<: *hadoop
+    hostname: datanode-2
+    command: ["hdfs", "datanode"]
+    environment: { HADOOP_HEAPSIZE_MAX: 384m }
+    volumes: [hdfs-data-2:/hadoop/dfs]
+    depends_on: [namenode]
+    mem_limit: 640m
+
+  spark-master:
+    <<: *spark
+    hostname: spark-master
+    command: ["spark-class", "org.apache.spark.deploy.master.Master",
+              "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    environment: { SPARK_DAEMON_MEMORY: 384m }
+    ports: ["8080:8080"]
+    mem_limit: 768m
+
+  spark-worker-1:
+    <<: *spark
+    hostname: spark-worker-1
+    command: ["spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077",
+              "--cores", "${SPARK_WORKER_CORES:-2}", "--memory", "${SPARK_WORKER_MEMORY:-2g}",
+              "--webui-port", "8081"]
+    environment: { SPARK_DAEMON_MEMORY: 256m }
+    ports: ["8081:8081"]
+    depends_on: [spark-master]
+    mem_limit: 3g
+
+  spark-worker-2:
+    <<: *spark
+    hostname: spark-worker-2
+    command: ["spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077",
+              "--cores", "${SPARK_WORKER_CORES:-2}", "--memory", "${SPARK_WORKER_MEMORY:-2g}",
+              "--webui-port", "8082"]
+    environment: { SPARK_DAEMON_MEMORY: 256m }
+    ports: ["8082:8082"]
+    depends_on: [spark-master]
+    mem_limit: 3g
+
+  # Driver for batch jobs and one-off commands. Not started by `up`.
+  spark-client:
+    <<: *spark
+    profiles: [jobs]
+    restart: "no"
+    hostname: spark-client
+    environment:
+      SPARK_MASTER: spark://spark-master:7077
+      SEPSIS_LAKE_ROOT: hdfs://namenode:8020/sepsis
+      SPARK_DRIVER_MEMORY: 1536m
+      SPARK_EXECUTOR_MEMORY: ${SPARK_EXECUTOR_MEMORY:-1600m}
+    ports: ["4040:4040"]
+    mem_limit: 2500m
+
+  kafka:
+    image: apache/kafka:3.9.1
+    profiles: [streaming]
+    hostname: kafka
+    networks: [sepsis]
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_NUM_PARTITIONS: 4
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
+    ports: ["9094:9094"]
+    volumes: [kafka-data:/var/lib/kafka/data]
+    mem_limit: 900m
+
+networks:
+  sepsis:
+    name: sepsis
+
+volumes:
+  hdfs-name:
+  hdfs-data-1:
+  hdfs-data-2:
+  kafka-data:

@@ -1,0 +1,35 @@
+{
+  "label": "cross_platform_numeric",
+  "generated_at": "2026-10-18T18:34:31.869096+00:00",
+  "question": "Why do AUROC/AUPRC on the Linux cluster differ from the frozen Windows metrics by <= 4e-9 while Utility and the confusion matrix are identical?",
+  "compared": "Spark local[*] on Windows 11 vs Spark standalone cluster on Linux containers, full corpus",
+  "feature_vectors": {
+    "rows": 1552210,
+    "width": 415,
+    "rows_differing": 0,
+    "note": "Feature engineering runs in the JVM and is bit-identical across platforms."
+  },
+  "probabilities": {
+    "rows": 1552210,
+    "rows_differing": 353322,
+    "fraction_differing": 0.2276,
+    "max_abs_diff": 1.1920928955078125e-07
+  },
+  "isolation_on_200_differing_rows": {
+    "xgboost_margins_differing": 0,
+    "probabilities_differing": 200,
+    "conclusion": "Identical margins, different probabilities: the difference is in sigmoid, not the model."
+  },
+  "isolation_on_fixed_margin_grid": {
+    "grid": "200,001 float32 margins in [-8, 8], identical input on both platforms",
+    "sigmoid_outputs_differing": 33014,
+    "max_abs_diff": 1.1920928955078125e-07,
+    "conclusion": "numpy 2.3.5's float32 exp gives results up to ~1-2 ulp apart on the Windows and Linux builds."
+  },
+  "effect_on_decisions": {
+    "confusion_matrix_identical": true,
+    "utility_abs_diff_all_cohorts": 0.0,
+    "max_auroc_auprc_abs_diff": 3.758085731497829e-09
+  },
+  "decision": "Documented, not 'fixed'. Changing src/shared/math.sigmoid (e.g. to float64) would change the frozen model's outputs on Windows too and break exact reproduction of the frozen baseline. Same-platform Pandas<->Spark parity remains bit-identical."
+}

@@ -1,0 +1,32 @@
+# One image for the Spark master, the workers, the batch driver, the streaming
+# job and the Kafka producer. PySpark refuses to run when the driver and the
+# workers have different Python minor versions, so they all share this one.
+FROM python:3.12-slim-bookworm
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openjdk-17-jre-headless procps tini \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+
+COPY docker/requirements-spark.txt /tmp/requirements-spark.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-spark.txt
+
+ENV SPARK_HOME=/usr/local/lib/python3.12/site-packages/pyspark \
+    PYSPARK_PYTHON=python3 \
+    PYSPARK_DRIVER_PYTHON=python3 \
+    PYTHONPATH=/opt/sepsis \
+    PYTHONUNBUFFERED=1 \
+    SPARK_NO_DAEMONIZE=true
+ENV PATH="${SPARK_HOME}/bin:${PATH}"
+
+# Resolve the Kafka connector into the Ivy cache at build time, so the
+# streaming job starts without network access to Maven Central.
+ARG SPARK_KAFKA_PACKAGE=org.apache.spark:spark-sql-kafka-0-10_2.13:4.1.3
+ENV SPARK_KAFKA_PACKAGE=${SPARK_KAFKA_PACKAGE}
+RUN python -c "from pyspark.sql import SparkSession as S; \
+s = S.builder.master('local[1]').config('spark.jars.packages', '${SPARK_KAFKA_PACKAGE}').getOrCreate(); \
+s.stop()"
+
+WORKDIR /opt/sepsis
+ENTRYPOINT ["tini", "--"]
