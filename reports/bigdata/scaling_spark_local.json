@@ -1,0 +1,121 @@
+{
+  "label": "scaling_spark_local",
+  "generated_at": "2026-10-18T20:07:05.416211+00:00",
+  "workload": "Silver -> 415 frozen features -> frozen XGBoost probabilities (no training, no disk sink)",
+  "data_note": "Scale k = the corpus replicated k times with distinct patient ids. Replicated, not independent clinical data.",
+  "environment": {
+    "os": "Windows 11",
+    "cpu_cores_logical": 12,
+    "cpu_cores_physical": 6,
+    "ram_total_gib": 23.34,
+    "ram_available_gib_at_start": 4.67,
+    "python": "3.13.9"
+  },
+  "engine": "spark",
+  "base_rows": 1552210,
+  "base_patients": 40336,
+  "results": [
+    {
+      "stage": "spark_1x",
+      "rows": 1552210,
+      "patients": 40336,
+      "scale": 1,
+      "seconds": 91.168,
+      "peak_tree_rss_gib": 6.228,
+      "host_cpu_seconds": 913.3,
+      "rows_per_sec": 17025.8
+    },
+    {
+      "stage": "spark_5x",
+      "rows": 7761050,
+      "patients": 201680,
+      "scale": 5,
+      "seconds": 212.818,
+      "peak_tree_rss_gib": 9.82,
+      "host_cpu_seconds": 2163.1,
+      "rows_per_sec": 36468.1
+    },
+    {
+      "stage": "spark_10x",
+      "rows": 15522100,
+      "patients": 403360,
+      "scale": 10,
+      "seconds": 317.507,
+      "peak_tree_rss_gib": 10.084,
+      "host_cpu_seconds": 3230.5,
+      "rows_per_sec": 48887.4
+    },
+    {
+      "stage": "spark_20x",
+      "rows": 31044200,
+      "patients": 806720,
+      "scale": 20,
+      "seconds": 568.408,
+      "peak_tree_rss_gib": 10.223,
+      "host_cpu_seconds": 6396.9,
+      "rows_per_sec": 54616.1
+    }
+  ],
+  "executors": {
+    "master": "local[*]",
+    "app_id": "local-1792352788454",
+    "default_parallelism": 12,
+    "executors": [
+      {
+        "id": "driver",
+        "host_port": "desktop-g2megq7-1.tailb17cb2.ts.net.:64119",
+        "cores": 12,
+        "completed_tasks": 226,
+        "failed_tasks": 0,
+        "task_time_ms": 1237851,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 0,
+    "worker_tasks": 0,
+    "driver_tasks": 226
+  },
+  "stages": [
+    {
+      "stage": "spark_1x",
+      "rows": 1552210,
+      "patients": 40336,
+      "scale": 1,
+      "seconds": 91.168,
+      "peak_tree_rss_gib": 6.228,
+      "host_cpu_seconds": 913.3,
+      "rows_per_sec": 17025.8
+    },
+    {
+      "stage": "spark_5x",
+      "rows": 7761050,
+      "patients": 201680,
+      "scale": 5,
+      "seconds": 212.818,
+      "peak_tree_rss_gib": 9.82,
+      "host_cpu_seconds": 2163.1,
+      "rows_per_sec": 36468.1
+    },
+    {
+      "stage": "spark_10x",
+      "rows": 15522100,
+      "patients": 403360,
+      "scale": 10,
+      "seconds": 317.507,
+      "peak_tree_rss_gib": 10.084,
+      "host_cpu_seconds": 3230.5,
+      "rows_per_sec": 48887.4
+    },
+    {
+      "stage": "spark_20x",
+      "rows": 31044200,
+      "patients": 806720,
+      "scale": 20,
+      "seconds": 568.408,
+      "peak_tree_rss_gib": 10.223,
+      "host_cpu_seconds": 6396.9,
+      "rows_per_sec": 54616.1
+    }
+  ],
+  "total_seconds": 1246.404
+}

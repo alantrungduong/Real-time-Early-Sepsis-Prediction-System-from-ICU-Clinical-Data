@@ -1,0 +1,79 @@
+{
+  "label": "scaling_spark_cluster_10x",
+  "generated_at": "2026-10-18T19:14:57.115359+00:00",
+  "workload": "Silver -> 415 frozen features -> frozen XGBoost probabilities (no training, no disk sink)",
+  "data_note": "Scale k = the corpus replicated k times with distinct patient ids. Replicated, not independent clinical data.",
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "cpu_cores_logical": 12,
+    "cpu_cores_physical": 6,
+    "ram_total_gib": 11.35,
+    "ram_available_gib_at_start": 4.47,
+    "python": "3.12.15"
+  },
+  "engine": "spark",
+  "base_rows": 1552210,
+  "base_patients": 40336,
+  "results": [
+    {
+      "stage": "spark_10x",
+      "rows": 15522100,
+      "patients": 403360,
+      "scale": 10,
+      "seconds": 628.934,
+      "peak_tree_rss_gib": 0.931,
+      "host_cpu_seconds": 3376.0,
+      "rows_per_sec": 24680.0
+    }
+  ],
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261018190302-0004",
+    "default_parallelism": 4,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.7:44807",
+        "cores": 2,
+        "completed_tasks": 20,
+        "failed_tasks": 0,
+        "task_time_ms": 1077072,
+        "is_active": true
+      },
+      {
+        "id": "1",
+        "host_port": "172.19.0.6:32961",
+        "cores": 2,
+        "completed_tasks": 20,
+        "failed_tasks": 0,
+        "task_time_ms": 1214405,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "172.19.0.8:36485",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 716629,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 2,
+    "worker_tasks": 40,
+    "driver_tasks": 0
+  },
+  "stages": [
+    {
+      "stage": "spark_10x",
+      "rows": 15522100,
+      "patients": 403360,
+      "scale": 10,
+      "seconds": 628.934,
+      "peak_tree_rss_gib": 0.931,
+      "host_cpu_seconds": 3376.0,
+      "rows_per_sec": 24680.0
+    }
+  ],
+  "total_seconds": 683.739
+}

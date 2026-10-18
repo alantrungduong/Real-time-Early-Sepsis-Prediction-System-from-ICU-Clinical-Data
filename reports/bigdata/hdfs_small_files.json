@@ -1,0 +1,31 @@
+{
+  "label": "hdfs_small_files",
+  "generated_at": "2026-10-18T19:36:10.028273+00:00",
+  "question": "What does ingesting the corpus as 40,336 small files cost on HDFS, versus the same bytes as one file?",
+  "cluster": "HDFS 3.4.1, 1 NameNode + 2 DataNodes (Docker, replication 1), source on a Windows bind mount",
+  "bytes": 255057613,
+  "small_files": {
+    "files": 40336,
+    "blocks": 40336,
+    "avg_block_bytes": 6323,
+    "command": "hdfs dfs -put -t 8 training_setA training_setB",
+    "seconds": 956.15
+  },
+  "one_file": {
+    "files": 1,
+    "blocks": 2,
+    "block_bytes": [
+      134217728,
+      120839885
+    ],
+    "block_locations": [
+      "172.19.0.5:9866",
+      "172.19.0.4:9866"
+    ],
+    "command": "hdfs dfs -put all.psv (concatenation of the same files)",
+    "seconds": 5.393
+  },
+  "slowdown_small_vs_one": 177.3,
+  "interpretation": "Per-file cost (a NameNode create/complete RPC pair, a block allocation and a DataNode pipeline per file) dominates when files average ~6 KB, far below the 128 MB block size. The two blocks of the consolidated file were placed on different DataNodes.",
+  "consequence": "Bronze compacts the corpus into Parquet (30 MB locally) on first read; downstream zones never touch the small files again. A production feed should land batched files, not one per patient."
+}

@@ -1,0 +1,193 @@
+{
+  "n_patients": 8067,
+  "n_rows": 313783,
+  "silver_quality": {
+    "n_rows": 313783,
+    "n_patients": 8067,
+    "septic_rows": 5584,
+    "rows_by_source": {
+      "B": 155241,
+      "A": 158542
+    },
+    "patients_by_split": {
+      "unassigned": 8067
+    },
+    "violations": {
+      "bad_patient_ids": 0,
+      "null_iculos": 0,
+      "bad_labels": 0,
+      "duplicate_keys": 0,
+      "non_increasing_iculos_in_file_order": 0
+    },
+    "outside_physiological_range_retained": {
+      "HR": 0,
+      "O2Sat": 5,
+      "Temp": 0
+    },
+    "missing_fraction": {
+      "HR": 0.098246,
+      "O2Sat": 0.129991,
+      "Temp": 0.662579,
+      "SBP": 0.145935,
+      "MAP": 0.123388,
+      "DBP": 0.314756,
+      "Resp": 0.152934,
+      "EtCO2": 0.959042,
+      "BaseExcess": 0.946434,
+      "HCO3": 0.958841,
+      "FiO2": 0.916401,
+      "pH": 0.930812,
+      "PaCO2": 0.944423,
+      "SaO2": 0.965932,
+      "AST": 0.98345,
+      "BUN": 0.93172,
+      "Alkalinephos": 0.983664,
+      "Calcium": 0.94101,
+      "Chloride": 0.955115,
+      "Creatinine": 0.939178,
+      "Bilirubin_direct": 0.997957,
+      "Glucose": 0.827154,
+      "Lactate": 0.973195,
+      "Magnesium": 0.937256,
+      "Phosphate": 0.959848,
+      "Potassium": 0.906764,
+      "Bilirubin_total": 0.984706,
+      "TroponinI": 0.990643,
+      "Hct": 0.911432,
+      "Hgb": 0.926449,
+      "PTT": 0.970496,
+      "WBC": 0.936064,
+      "Fibrinogen": 0.99347,
+      "Platelets": 0.940676,
+      "Age": 0.0,
+      "Gender": 0.0,
+      "Unit1": 0.389135,
+      "Unit2": 0.389135,
+      "HospAdmTime": 0.0,
+      "ICULOS": 0.0
+    },
+    "passed": true
+  },
+  "families": {
+    "silver_values": {
+      "n_columns": 40,
+      "null_mismatches": 0,
+      "max_abs_diff": 0.0,
+      "max_rel_diff": 0.0,
+      "worst_columns": [
+        "HR",
+        "O2Sat",
+        "Temp"
+      ]
+    },
+    "imputed_vitals": {
+      "n_columns": 3,
+      "null_mismatches": 0,
+      "max_abs_diff": 0.0,
+      "max_rel_diff": 0.0,
+      "worst_columns": [
+        "HR",
+        "O2Sat",
+        "Temp"
+      ]
+    },
+    "moving": {
+      "n_columns": 15,
+      "null_mismatches": 0,
+      "max_abs_diff": 7.614175956405234e-11,
+      "max_rel_diff": 4.317257662478369e-11,
+      "worst_columns": [
+        "SBP_moving_var_w6",
+        "HR_moving_var_w6",
+        "Resp_moving_var_w6"
+      ]
+    },
+    "delta": {
+      "n_columns": 5,
+      "null_mismatches": 0,
+      "max_abs_diff": 0.0,
+      "max_rel_diff": 0.0,
+      "worst_columns": [
+        "HR_delta_lag1h",
+        "O2Sat_delta_lag1h",
+        "Temp_delta_lag1h"
+      ]
+    },
+    "scores": {
+      "n_columns": 7,
+      "null_mismatches": 0,
+      "max_abs_diff": 0.0,
+      "max_rel_diff": 0.0,
+      "worst_columns": [
+        "partial_qSOFA",
+        "NEWS_resp",
+        "NEWS_o2sat"
+      ]
+    },
+    "expanding": {
+      "n_columns": 15,
+      "null_mismatches": 0,
+      "max_abs_diff": 1.2079226507921703e-13,
+      "max_rel_diff": 3.3421387724057707e-15,
+      "worst_columns": [
+        "Temp_expanding_mean",
+        "SBP_expanding_mean",
+        "Resp_expanding_mean"
+      ]
+    },
+    "etco2_mask": {
+      "n_columns": 1,
+      "null_mismatches": 0,
+      "max_abs_diff": 0.0,
+      "max_rel_diff": 0.0,
+      "worst_columns": [
+        "EtCO2_mask"
+      ]
+    },
+    "standardized_83": {
+      "n_columns": 83,
+      "null_mismatches": 0,
+      "max_abs_diff": 2.44599895893316e-11,
+      "max_rel_diff": 1.3503278356585824e-11,
+      "worst_columns": [
+        "Temp_moving_slope_w6",
+        "SBP_moving_var_w6",
+        "HR_moving_var_w6"
+      ]
+    }
+  },
+  "keys_identical": {
+    "silver": true,
+    "engineered": true,
+    "transformed": true,
+    "gold": true,
+    "scored": true
+  },
+  "source_identical": true,
+  "lookback_matrix": {
+    "shape_reference": [
+      313783,
+      415
+    ],
+    "shape_spark": [
+      313783,
+      415
+    ],
+    "feature_names_identical": true,
+    "cells": 130219945,
+    "cells_bitwise_different": 5,
+    "fraction_bitwise_different": 3.839657588551431e-08,
+    "max_abs_diff": 2.2737367544323206e-13
+  },
+  "predictions": {
+    "rows": 313783,
+    "probabilities_bitwise_different": 0,
+    "max_abs_probability_diff": 0.0,
+    "threshold": 0.45,
+    "label_disagreements": 0
+  },
+  "label": "parity_holdout",
+  "generated_at": "2026-10-18T19:38:33.359421+00:00",
+  "split": "holdout",
+  "seconds": 751.2
+}

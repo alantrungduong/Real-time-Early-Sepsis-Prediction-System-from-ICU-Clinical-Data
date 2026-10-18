@@ -1,0 +1,48 @@
+{
+  "label": "scaling_pandas_5x",
+  "generated_at": "2026-10-18T20:35:45.348787+00:00",
+  "workload": "Silver -> 415 frozen features -> frozen XGBoost probabilities (no training, no disk sink)",
+  "data_note": "Scale k = the corpus replicated k times with distinct patient ids. Replicated, not independent clinical data.",
+  "environment": {
+    "os": "Windows 11",
+    "cpu_cores_logical": 12,
+    "cpu_cores_physical": 6,
+    "ram_total_gib": 23.34,
+    "ram_available_gib_at_start": 9.57,
+    "python": "3.13.9"
+  },
+  "engine": "pandas",
+  "base_rows": 1552210,
+  "base_patients": 40336,
+  "results": [
+    {
+      "stage": "pandas_5x",
+      "rows": 7761050,
+      "patients": 201680,
+      "scale": 5,
+      "chunk_patients": 2000,
+      "scored_rows": 7761050,
+      "probability_checksum": 2347687.6099,
+      "seconds": 1697.379,
+      "peak_tree_rss_gib": 1.23,
+      "host_cpu_seconds": 5241.4,
+      "rows_per_sec": 4572.4
+    }
+  ],
+  "stages": [
+    {
+      "stage": "pandas_5x",
+      "rows": 7761050,
+      "patients": 201680,
+      "scale": 5,
+      "chunk_patients": 2000,
+      "scored_rows": 7761050,
+      "probability_checksum": 2347687.6099,
+      "seconds": 1697.379,
+      "peak_tree_rss_gib": 1.23,
+      "host_cpu_seconds": 5241.4,
+      "rows_per_sec": 4572.4
+    }
+  ],
+  "total_seconds": 1699.847
+}

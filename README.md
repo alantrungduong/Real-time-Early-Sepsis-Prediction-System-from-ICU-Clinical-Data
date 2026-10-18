@@ -97,8 +97,9 @@ ICU events → Kafka → Spark Structured Streaming → Bronze/Silver/Gold → 4
 - **Batch PySpark** (`scripts/bigdata/run_batch_pipeline.py`): Bronze → Silver → Gold → inference
   trên toàn bộ 40,336 bệnh nhân; tái lập **chính xác** metric hold-out đã đóng băng
   (AUPRC 0.114861, Utility 0.392627, sai lệch = 0).
-- **Parity Pandas ↔ Spark** từng họ feature (`tests/test_spark_parity.py`): ma trận 415 chiều và
-  xác suất khớp **bitwise**.
+- **Parity Pandas ↔ Spark** từng họ feature (`tests/test_spark_parity.py`, `reports/bigdata/parity_holdout.json`):
+  trên toàn bộ hold-out (313,783 dòng), xác suất khớp **bitwise** (0 khác biệt); ma trận 415 chiều lệch
+  đúng 5 / 130,219,945 ô, mỗi ô ≤ 2.3e-13 (1 ulp float32 ở giá trị sát 0, do thứ tự cộng dồn).
 - **Streaming** (`scripts/bigdata/run_streaming.py`): state theo bệnh nhân, chống trùng, sự kiện muộn,
   khôi phục từ checkpoint; điểm streaming = điểm batch cho cùng giờ ICU.
 - **Cluster Docker** (`docker/compose.yaml`): HDFS (1 NameNode + 2 DataNode), Spark standalone

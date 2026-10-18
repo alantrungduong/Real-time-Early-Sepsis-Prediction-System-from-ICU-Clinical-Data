@@ -136,11 +136,22 @@ scored exactly once (this is what `test_streaming.py` checks locally).
 ## 5. Benchmarks
 
 ```bash
-python scripts/bigdata/benchmark_scaling.py --engine pandas --scales 1 --label scaling_pandas
-python scripts/bigdata/benchmark_scaling.py --engine spark  --scales 1,5,10,20 --label scaling_spark_local
+python scripts/bigdata/benchmark_scaling.py --engine pandas --scales 1 --label scaling_pandas_1x
+python scripts/bigdata/benchmark_scaling.py --engine pandas --scales 5 --label scaling_pandas_5x
+SPARK_SHUFFLE_PARTITIONS=64 SPARK_DRIVER_MEMORY=5g \
+  python scripts/bigdata/benchmark_scaling.py --engine spark --scales 1,5,10,20 --label scaling_spark_local
 docker compose -f docker/compose.yaml --profile jobs run --rm spark-client \
-  python scripts/bigdata/benchmark_scaling.py --engine spark --scales 1,5 --label scaling_spark_cluster
+  python scripts/bigdata/benchmark_scaling.py --engine spark --scales 1,5 --label scaling_spark_cluster_1x5x
+docker compose -f docker/compose.yaml --profile jobs run --rm spark-client \
+  python scripts/bigdata/benchmark_scaling.py --engine spark --scales 10 --label scaling_spark_cluster_10x
+python scripts/bigdata/summarize_benchmarks.py     # tables + chart from the JSON reports
 ```
+
+The cluster benchmarks read Silver from HDFS, so run the cluster batch
+pipeline (section 3) first. Parity over a whole split:
+`python scripts/bigdata/parity_report.py --split holdout`. The HDFS
+small-files measurement (`reports/bigdata/hdfs_small_files.json`) times
+`hdfs dfs -put` of the 40,336 files against the same bytes as one file.
 
 Stop the Docker stack while running the local benchmarks: an idle stack still
 holds several GiB of the same RAM.

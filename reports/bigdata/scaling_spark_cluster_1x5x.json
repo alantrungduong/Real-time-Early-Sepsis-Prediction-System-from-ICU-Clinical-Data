@@ -1,0 +1,99 @@
+{
+  "label": "scaling_spark_cluster",
+  "generated_at": "2026-10-18T19:02:28.157413+00:00",
+  "workload": "Silver -> 415 frozen features -> frozen XGBoost probabilities (no training, no disk sink)",
+  "data_note": "Scale k = the corpus replicated k times with distinct patient ids. Replicated, not independent clinical data.",
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "cpu_cores_logical": 12,
+    "cpu_cores_physical": 6,
+    "ram_total_gib": 11.35,
+    "ram_available_gib_at_start": 4.13,
+    "python": "3.12.15"
+  },
+  "engine": "spark",
+  "base_rows": 1552210,
+  "base_patients": 40336,
+  "results": [
+    {
+      "stage": "spark_1x",
+      "rows": 1552210,
+      "patients": 40336,
+      "scale": 1,
+      "seconds": 110.91,
+      "peak_tree_rss_gib": 0.797,
+      "host_cpu_seconds": 971.6,
+      "rows_per_sec": 13995.3
+    },
+    {
+      "stage": "spark_5x",
+      "rows": 7761050,
+      "patients": 201680,
+      "scale": 5,
+      "seconds": 330.774,
+      "peak_tree_rss_gib": 0.833,
+      "host_cpu_seconds": 1750.7,
+      "rows_per_sec": 23463.3
+    }
+  ],
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261018185336-0003",
+    "default_parallelism": 4,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.7:34593",
+        "cores": 2,
+        "completed_tasks": 25,
+        "failed_tasks": 0,
+        "task_time_ms": 658656,
+        "is_active": true
+      },
+      {
+        "id": "1",
+        "host_port": "172.19.0.6:35129",
+        "cores": 2,
+        "completed_tasks": 22,
+        "failed_tasks": 0,
+        "task_time_ms": 848687,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "172.19.0.8:34957",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 534397,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 2,
+    "worker_tasks": 47,
+    "driver_tasks": 0
+  },
+  "stages": [
+    {
+      "stage": "spark_1x",
+      "rows": 1552210,
+      "patients": 40336,
+      "scale": 1,
+      "seconds": 110.91,
+      "peak_tree_rss_gib": 0.797,
+      "host_cpu_seconds": 971.6,
+      "rows_per_sec": 13995.3
+    },
+    {
+      "stage": "spark_5x",
+      "rows": 7761050,
+      "patients": 201680,
+      "scale": 5,
+      "seconds": 330.774,
+      "peak_tree_rss_gib": 0.833,
+      "host_cpu_seconds": 1750.7,
+      "rows_per_sec": 23463.3
+    }
+  ],
+  "total_seconds": 510.816
+}
