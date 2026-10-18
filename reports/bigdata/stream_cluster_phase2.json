@@ -1,0 +1,109 @@
+{
+  "label": "stream_cluster",
+  "generated_at": "2026-10-18T18:52:04.213038+00:00",
+  "source": "kafka",
+  "paths": {
+    "bronze": "hdfs://namenode:8020/sepsis/bronze/stream_events",
+    "silver": "hdfs://namenode:8020/sepsis/silver/stream_events",
+    "gold_scores": "hdfs://namenode:8020/sepsis/gold/stream_scores",
+    "gold_alerts": "hdfs://namenode:8020/sepsis/gold/stream_alerts",
+    "serving_scores": "file:///opt/sepsis/data/lake/serving/stream_scores",
+    "serving_alerts": "file:///opt/sepsis/data/lake/serving/stream_alerts"
+  },
+  "checkpoints": "hdfs://namenode:8020/sepsis/_checkpoints/streaming/stream_cluster",
+  "model": {
+    "name": "reference_baseline_v1",
+    "sha256": "81fa34ffb93b36a54a13cd5417a8cfadb3270e3a96f3aaaee6c628985a8c60f3",
+    "threshold": 0.45
+  },
+  "run_seconds": 121.0,
+  "errors": {},
+  "batches": [
+    {
+      "batch_id": 12,
+      "rows": 1335,
+      "alerts": 46,
+      "late_rows": 0,
+      "ingest_to_score_ms_p50": 55747,
+      "ingest_to_score_ms_p95": 63104,
+      "ingest_to_score_ms_max": 64806
+    }
+  ],
+  "rows_scored": 1335,
+  "alerts": 46,
+  "scoring_progress_tail": [
+    {
+      "batchId": 24,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2671
+    },
+    {
+      "batchId": 25,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2308
+    },
+    {
+      "batchId": 26,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 1804
+    },
+    {
+      "batchId": 27,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2403
+    },
+    {
+      "batchId": 28,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 3274
+    }
+  ],
+  "state_rows_last": 140,
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261018184949-0002",
+    "default_parallelism": 4,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.7:42889",
+        "cores": 2,
+        "completed_tasks": 142,
+        "failed_tasks": 0,
+        "task_time_ms": 122648,
+        "is_active": true
+      },
+      {
+        "id": "1",
+        "host_port": "172.19.0.6:41581",
+        "cores": 2,
+        "completed_tasks": 85,
+        "failed_tasks": 0,
+        "task_time_ms": 95226,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "172.19.0.9:41871",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 138041,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 2,
+    "worker_tasks": 227,
+    "driver_tasks": 0
+  }
+}
