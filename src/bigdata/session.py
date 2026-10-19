@@ -127,6 +127,11 @@ def get_spark(
         executor_memory = os.environ.get("SPARK_EXECUTOR_MEMORY")
         if executor_memory:
             conf["spark.executor.memory"] = executor_memory
+        # Replication is decided by the writing client, and Spark's Hadoop client
+        # never sees the cluster's hdfs-site.xml (it would default to 3).
+        replication = os.environ.get("HDFS_REPLICATION")
+        if replication:
+            conf["spark.hadoop.dfs.replication"] = replication
 
     conf.update(extra_conf or {})
     builder = SparkSession.builder.master(master).appName(app_name)

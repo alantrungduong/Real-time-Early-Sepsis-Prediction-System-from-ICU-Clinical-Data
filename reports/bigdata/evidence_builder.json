@@ -1,0 +1,15 @@
+{
+  "collected_at": "2026-10-19T02:49:55.359061+00:00",
+  "patients": 200,
+  "rows": 7358,
+  "streaming_builder_ms_per_patient": {
+    "median": 85.6,
+    "p95": 118.2
+  },
+  "batch_builder_on_one_patient_ms": {
+    "median": 146.0,
+    "p95": 200.9
+  },
+  "cells_differing_between_the_two": 0,
+  "note": "Each call rebuilds the patient's whole stay, as the streaming state function does."
+}

@@ -25,7 +25,7 @@
 ```bash
 pip install -r requirements.txt
 python scripts/bootstrap_artifacts.py   # tạo artifacts/models/v1 + current_model.json
-streamlit run app/streamlit_app.py
+python -m streamlit run app/streamlit_app.py
 ```
 
 Upload file `.psv`/`.csv`, hoặc chọn file mẫu trong `app/sample_data/`, rồi nhấn **Run Prediction**.
@@ -87,27 +87,47 @@ Chi tiết features, format file, cách chấm utility score:
 
 ## Big Data pipeline (Phase 1)
 
-Hệ thống cảnh báo sớm sepsis thời gian thực trên **Spark 4.1 + HDFS + Kafka**:
+Hệ thống cảnh báo sớm nhiễm khuẩn huyết thời gian thực trên **Kafka + HDFS + Spark 4.1
+(batch và Structured Streaming)**, đóng gói bằng Docker Compose.
 
+![Kiến trúc](docs/figures/architecture.png)
+
+| Thành phần | Kết quả đo được (bằng chứng trong `reports/bigdata/`) |
+|---|---|
+| Batch PySpark Bronze → Silver → Gold → suy luận, 40.336 bệnh nhân | 359,7 s cục bộ · 444,0 s trên cụm 2 worker; tái lập **chính xác** chỉ số hold-out đóng băng (AUPRC 0,114861, Utility 0,392627) |
+| Parity Pandas ↔ Spark trên toàn hold-out (313.783 giờ) | xác suất khác nhau **0**; ma trận 415 chiều lệch 5 / 130.219.945 ô, mỗi ô ≤ 2,3e-13 |
+| Kafka → Structured Streaming trên cụm, có dừng và khởi động lại | 4.993 / 4.993 giờ trùng từng bit với batch, 0 giờ bị chấm hai lần |
+| Mở rộng 1x → 20x (dữ liệu nhân bản) | Spark nhanh hơn Pandas **4,0×** (1x) và **8,0×** (5x); 31 triệu dòng trong 568 s |
+| HDFS small files | 40.336 tệp nhỏ chậm hơn **177×** so với một tệp cùng dung lượng |
+
+### Khởi động nhanh
+
+Yêu cầu: Python 3.11+ (`pip install -r requirements.txt`), **JDK 17+** (`JAVA_HOME`), Docker
+Desktop, kho PhysioNet trong `data/raw/` và mô hình đóng băng
+`artifacts/models/reference_baseline_v1/` (xem mục *Dataset*).
+
+```bash
+# 1. Batch PySpark cục bộ, không cần Docker (~6 phút)
+python scripts/bigdata/run_batch_pipeline.py --label spark_local_1x
+
+# 2. Streaming cục bộ + dashboard, không cần Docker (~2 phút)
+python scripts/bigdata/demo_local_stream.py --patients 10 --max-hours 12 --hour-interval 2
+python -m streamlit run app/streamlit_app.py                       # trang "Real-time pipeline"
+
+# 3. Cụm HDFS + Spark + Kafka
+docker compose -f docker/compose.yaml build             # lần đầu ~10 phút
+docker compose -f docker/compose.yaml --profile streaming up -d
+python scripts/bigdata/demo_preflight.py --create-topics
+
+# 4. Kiểm thử
+pytest tests/                                            # 176 passed, 3 skipped
 ```
-ICU events → Kafka → Spark Structured Streaming → Bronze/Silver/Gold → 415 features
-           → frozen reference_baseline_v1 → alerts → Streamlit "Real-time pipeline"
-```
 
-- **Batch PySpark** (`scripts/bigdata/run_batch_pipeline.py`): Bronze → Silver → Gold → inference
-  trên toàn bộ 40,336 bệnh nhân; tái lập **chính xác** metric hold-out đã đóng băng
-  (AUPRC 0.114861, Utility 0.392627, sai lệch = 0).
-- **Parity Pandas ↔ Spark** từng họ feature (`tests/test_spark_parity.py`, `reports/bigdata/parity_holdout.json`):
-  trên toàn bộ hold-out (313,783 dòng), xác suất khớp **bitwise** (0 khác biệt); ma trận 415 chiều lệch
-  đúng 5 / 130,219,945 ô, mỗi ô ≤ 2.3e-13 (1 ulp float32 ở giá trị sát 0, do thứ tự cộng dồn).
-- **Streaming** (`scripts/bigdata/run_streaming.py`): state theo bệnh nhân, chống trùng, sự kiện muộn,
-  khôi phục từ checkpoint; điểm streaming = điểm batch cho cùng giờ ICU.
-- **Cluster Docker** (`docker/compose.yaml`): HDFS (1 NameNode + 2 DataNode), Spark standalone
-  (1 master + 2 worker), Kafka KRaft.
-
-Hướng dẫn chạy: [`docs/RUNBOOK_BIGDATA.md`](docs/RUNBOOK_BIGDATA.md) ·
-Kiến trúc: [`docs/BIGDATA_ARCHITECTURE.md`](docs/BIGDATA_ARCHITECTURE.md) ·
-Kết quả & benchmark: [`docs/BIGDATA_FINAL_REPORT.md`](docs/BIGDATA_FINAL_REPORT.md)
+Tài liệu: [báo cáo cuối kỳ](docs/BIGDATA_FINAL_REPORT.md) ·
+[kịch bản demo 5–10 phút](docs/DEMO_BIGDATA.md) ·
+[runbook](docs/RUNBOOK_BIGDATA.md) ·
+[kiến trúc chi tiết](docs/BIGDATA_ARCHITECTURE.md) ·
+[nguồn gốc dữ liệu](docs/DATA_PROVENANCE.md) · [NOTICE](NOTICE)
 
 > Nguyên mẫu nghiên cứu — **không phải công cụ chẩn đoán lâm sàng**.
 

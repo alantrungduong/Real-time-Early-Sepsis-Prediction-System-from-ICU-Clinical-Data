@@ -1,0 +1,17 @@
+{
+  "collected_at": "2026-10-19T02:48:44.243311+00:00",
+  "os": "Windows 11 (10.0.26200)",
+  "cpu": "AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD",
+  "cpu_cores_physical": 6,
+  "cpu_cores_logical": 12,
+  "ram_total_gib": 23.34,
+  "python": "3.13.9",
+  "physical_disks": [
+    {
+      "FriendlyName": "HFM512GD3JX016N",
+      "MediaType": "SSD",
+      "BusType": "NVMe",
+      "SizeGiB": 477
+    }
+  ]
+}

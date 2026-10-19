@@ -69,8 +69,21 @@ docker compose -f docker/compose.yaml up -d        # namenode, 2 datanodes, mast
 | Spark Master | http://localhost:8080 |
 | Spark workers | http://localhost:8081, http://localhost:8082 |
 
-Check: `docker exec sepsis-bigdata-namenode-1 hdfs dfsadmin -report` shows
-`Live datanodes (2)`; the Spark Master page shows 2 ALIVE workers.
+Check everything at once (waits for HDFS to leave safe mode):
+
+```bash
+python scripts/bigdata/demo_preflight.py --create-topics   # Kafka needs the streaming profile
+```
+
+> **Git Bash users:** prefix `docker exec` commands with `MSYS_NO_PATHCONV=1`,
+> otherwise Git Bash rewrites `/opt/...` into `C:/Program Files/Git/opt/...`.
+> PowerShell is not affected.
+
+HDFS replication is 2 (one replica on each DataNode). Replication is decided by
+the *writing client*: the namenode CLI reads `hadoop.env`, and Spark sets
+`dfs.replication` from `HDFS_REPLICATION` in `compose.yaml`. Check with
+`docker exec sepsis-bigdata-namenode-1 hdfs fsck /sepsis`
+(`Under-replicated blocks: 0`).
 
 ### Ingest the corpus into the HDFS landing zone
 
@@ -104,32 +117,54 @@ read from Spark's REST API.
 
 ```bash
 python scripts/bigdata/demo_local_stream.py --patients 25 --hour-interval 3
-streamlit run app/streamlit_app.py      # page "Real-time pipeline"
+python -m streamlit run app/streamlit_app.py      # page "Real-time pipeline"
 ```
 
 ### 4b. Kafka + Spark cluster
 
 ```bash
 docker compose -f docker/compose.yaml --profile streaming up -d kafka
+python scripts/bigdata/demo_preflight.py --create-topics
 
 # terminal 1 — the streaming job (driver in spark-client, executors on the workers)
 docker compose -f docker/compose.yaml --profile jobs run --rm spark-client \
-  python scripts/bigdata/run_streaming.py --source kafka --label stream_cluster --run-seconds 600
+  python scripts/bigdata/run_streaming.py --source kafka --label stream_cluster \
+  --starting-offsets latest --run-seconds 600
 
-# terminal 2 — replay hold-out patients as a bedside feed (one ICU hour / second)
-docker compose -f docker/compose.yaml --profile jobs run --rm spark-client \
-  python scripts/bigdata/stream_producer.py --patients 100 --hour-interval 1 --duplicate-every 50
+# terminal 2 — replay hold-out patients as a bedside feed (one ICU hour every 2 s)
+docker exec -w /opt/sepsis sepsis-bigdata-spark-master-1 python scripts/bigdata/stream_producer.py \
+  --bootstrap kafka:9092 --patients 100 --hour-interval 2 --duplicate-every 50
 
-# terminal 3 — dashboard on the host
-streamlit run app/streamlit_app.py
+# terminal 3 — dashboard on the host (reads data/lake/serving by default)
+python -m streamlit run app/streamlit_app.py
 ```
 
 Topics: `icu.vitals` (4 partitions, keyed by patient) and `sepsis.alerts`.
-Kafka is also reachable from the host at `localhost:9094`.
+Kafka is also reachable from the host at `localhost:9094`. The producer runs
+inside the master container because that image already has the Kafka client
+and the repository mounted.
+
+`--starting-offsets latest` makes a *new* run ignore events left in the topic
+by earlier runs; a restarted run always resumes from its checkpoint. Outputs go
+to `{bronze,silver,gold}/stream_*/run=<label>/batch_id=<n>` in HDFS, so runs
+with different labels never overwrite each other.
 
 Recovery: stop the streaming job at any point and start it again with the same
 `--label`. It resumes from the checkpoint in HDFS; every patient-hour is still
-scored exactly once (this is what `test_streaming.py` checks locally).
+scored exactly once. Verified on the cluster
+(`reports/bigdata/stream_cluster_phase{1,2}.json`) and checked locally by
+`test_streaming.py`. Kafka keeps its partitions in the `kafka-data` volume
+(`KAFKA_LOG_DIRS`), so topics survive `compose down` and container re-creation.
+
+Check streamed scores against batch scores computed on the same platform
+(numpy's float32 `exp` differs between its Windows and Linux builds):
+
+```bash
+docker compose -f docker/compose.yaml --profile jobs run --rm spark-client \
+  python scripts/bigdata/export_cluster_predictions.py
+python scripts/bigdata/verify_stream_vs_batch.py --label stream_check \
+  --batch-predictions .spark_tmp/cluster_predictions_holdout
+```
 
 ---
 
@@ -158,7 +193,23 @@ holds several GiB of the same RAM.
 
 ---
 
-## 6. Shutting down
+## 6. Evidence for the report
+
+```bash
+python scripts/bigdata/collect_evidence.py host       # hardware, OS, disks
+python scripts/bigdata/collect_evidence.py lake       # local lake zone sizes
+python scripts/bigdata/collect_evidence.py builder    # streaming builder latency
+python scripts/bigdata/collect_evidence.py producer   # event counts of the documented replays
+python scripts/bigdata/collect_evidence.py cluster    # HDFS fsck/du, Spark workers, Kafka offsets
+python scripts/bigdata/draw_architecture.py           # docs/figures/architecture.png
+```
+
+The live demo script, with expected outputs and a fallback, is
+[`DEMO_BIGDATA.md`](DEMO_BIGDATA.md).
+
+---
+
+## 7. Shutting down
 
 ```bash
 docker compose -f docker/compose.yaml --profile streaming --profile jobs down        # keep HDFS data

@@ -71,10 +71,13 @@ def run(args: argparse.Namespace) -> dict:
     serving = args.serving_dir or _serving_default(root)
     checkpoints = args.checkpoint_dir or f"{root}/_checkpoints/streaming/{args.label}"
     paths = {
-        "bronze": zone_path("bronze", "stream_events", root),
-        "silver": zone_path("silver", "stream_events", root),
-        "gold_scores": zone_path("gold", "stream_scores", root),
-        "gold_alerts": zone_path("gold", "stream_alerts", root),
+        # One sub-directory per run label: a new label starts a new checkpoint,
+        # whose batch ids restart at 0, so shared paths would overwrite the
+        # earlier run's batch_id=<n> output.
+        "bronze": zone_path("bronze", f"stream_events/run={args.label}", root),
+        "silver": zone_path("silver", f"stream_events/run={args.label}", root),
+        "gold_scores": zone_path("gold", f"stream_scores/run={args.label}", root),
+        "gold_alerts": zone_path("gold", f"stream_alerts/run={args.label}", root),
         "serving_scores": f"{serving}/stream_scores",
         "serving_alerts": f"{serving}/stream_alerts",
     }
@@ -98,7 +101,7 @@ def run(args: argparse.Namespace) -> dict:
             spark.readStream.format("kafka")
             .option("kafka.bootstrap.servers", args.bootstrap)
             .option("subscribe", args.topic)
-            .option("startingOffsets", "earliest")
+            .option("startingOffsets", args.starting_offsets)  # only used when no checkpoint exists
             .option("failOnDataLoss", "false")
             .option("maxOffsetsPerTrigger", args.max_offsets)
             .load()
@@ -241,6 +244,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--trigger-seconds", type=int, default=5)
     parser.add_argument("--available-now", action="store_true", help="Drain available input, then stop")
     parser.add_argument("--run-seconds", type=int, default=0, help="Stop after N seconds (0 = until killed)")
+    parser.add_argument("--starting-offsets", choices=["earliest", "latest"], default="earliest",
+                        help="Where a NEW run starts in the topic; a restarted run resumes from its checkpoint")
     parser.add_argument("--max-offsets", type=int, default=20000)
     parser.add_argument("--max-files", type=int, default=50)
     parser.add_argument("--timeout-minutes", type=float, default=30.0, help="Evict idle patients")

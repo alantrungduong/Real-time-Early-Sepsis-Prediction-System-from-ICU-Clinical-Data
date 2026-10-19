@@ -1,0 +1,27 @@
+{
+  "collected_at": "2026-10-19T02:48:56.775071+00:00",
+  "raw_psv": {
+    "files": 40336,
+    "bytes": 255058384,
+    "mib": 243.2
+  },
+  "zones": {
+    "bronze/physionet_raw": {
+      "bytes": 29870948,
+      "mib": 28.5
+    },
+    "silver/patient_hours": {
+      "bytes": 17799026,
+      "mib": 17.0
+    },
+    "gold/features_v1": {
+      "bytes": 168813209,
+      "mib": 161.0
+    },
+    "gold/predictions_v1": {
+      "bytes": 7074886,
+      "mib": 6.7
+    }
+  },
+  "note": "Local lake from the spark_local_1x run (Parquet, Spark default snappy; Gold features zstd)."
+}

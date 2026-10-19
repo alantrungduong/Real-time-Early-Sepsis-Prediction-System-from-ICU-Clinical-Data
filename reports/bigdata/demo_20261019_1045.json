@@ -1,0 +1,127 @@
+{
+  "label": "demo_20261019_1045",
+  "generated_at": "2026-10-19T03:51:17.696299+00:00",
+  "source": "kafka",
+  "paths": {
+    "bronze": "hdfs://namenode:8020/sepsis/bronze/stream_events/run=demo_20261019_1045",
+    "silver": "hdfs://namenode:8020/sepsis/silver/stream_events/run=demo_20261019_1045",
+    "gold_scores": "hdfs://namenode:8020/sepsis/gold/stream_scores/run=demo_20261019_1045",
+    "gold_alerts": "hdfs://namenode:8020/sepsis/gold/stream_alerts/run=demo_20261019_1045",
+    "serving_scores": "file:///opt/sepsis/data/lake/serving_demo/stream_scores",
+    "serving_alerts": "file:///opt/sepsis/data/lake/serving_demo/stream_alerts"
+  },
+  "checkpoints": "hdfs://namenode:8020/sepsis/_checkpoints/streaming/demo_20261019_1045",
+  "model": {
+    "name": "reference_baseline_v1",
+    "sha256": "81fa34ffb93b36a54a13cd5417a8cfadb3270e3a96f3aaaee6c628985a8c60f3",
+    "threshold": 0.45
+  },
+  "run_seconds": 303.3,
+  "errors": {},
+  "batches": [
+    {
+      "batch_id": 1,
+      "rows": 210,
+      "alerts": 9,
+      "late_rows": 0,
+      "ingest_to_score_ms_p50": 15152,
+      "ingest_to_score_ms_p95": 23433,
+      "ingest_to_score_ms_max": 25342
+    },
+    {
+      "batch_id": 2,
+      "rows": 425,
+      "alerts": 14,
+      "late_rows": 0,
+      "ingest_to_score_ms_p50": 22574,
+      "ingest_to_score_ms_p95": 39444,
+      "ingest_to_score_ms_max": 41877
+    },
+    {
+      "batch_id": 3,
+      "rows": 268,
+      "alerts": 3,
+      "late_rows": 0,
+      "ingest_to_score_ms_p50": 17670,
+      "ingest_to_score_ms_p95": 30735,
+      "ingest_to_score_ms_max": 32895
+    }
+  ],
+  "rows_scored": 903,
+  "alerts": 26,
+  "scoring_progress_tail": [
+    {
+      "batchId": 38,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 4496
+    },
+    {
+      "batchId": 39,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2182
+    },
+    {
+      "batchId": 40,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2787
+    },
+    {
+      "batchId": 41,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2514
+    },
+    {
+      "batchId": 42,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2467
+    }
+  ],
+  "state_rows_last": 30,
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261019034553-0001",
+    "default_parallelism": 4,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.7:41055",
+        "cores": 2,
+        "completed_tasks": 459,
+        "failed_tasks": 0,
+        "task_time_ms": 380376,
+        "is_active": true
+      },
+      {
+        "id": "1",
+        "host_port": "172.19.0.6:34117",
+        "cores": 2,
+        "completed_tasks": 199,
+        "failed_tasks": 0,
+        "task_time_ms": 224314,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "172.19.0.9:46723",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 329781,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 2,
+    "worker_tasks": 658,
+    "driver_tasks": 0
+  }
+}

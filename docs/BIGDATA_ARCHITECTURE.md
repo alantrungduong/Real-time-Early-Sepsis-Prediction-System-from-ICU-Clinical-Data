@@ -31,7 +31,7 @@ in [`RUNBOOK_BIGDATA.md`](RUNBOOK_BIGDATA.md).
 
 | Layer | Technology | Where it runs |
 |---|---|---|
-| Storage | HDFS 3.4.1: 1 NameNode + 2 DataNodes, replication 1 | Docker |
+| Storage | HDFS 3.4.1: 1 NameNode + 2 DataNodes, replication 2 | Docker |
 | Batch compute | Spark 4.1.3 standalone: 1 master + 2 workers (2 cores, 2 GB each) | Docker |
 | Messaging | Kafka 3.9.1, KRaft single node | Docker |
 | Stream compute | Spark Structured Streaming, `applyInPandasWithState` | Docker or local |
@@ -53,9 +53,9 @@ The same code runs locally (`local[*]`, local filesystem) and on the cluster
 | Silver | `silver/patient_hours` | typed doubles, `NaN`→NULL, `source` A/B, frozen split label; contract-checked | `dataset_split` |
 | Gold | `gold/features_v1` | keys, label, `features: array<float>[415]` in model order | `dataset_split` |
 | Gold | `gold/predictions_v1` | keys, label, `risk_score` (float32), `prediction`, `model_version` | `dataset_split` |
-| Bronze (stream) | `bronze/stream_events` | every delivered event, duplicates included, with Kafka partition/offset/timestamp | — |
-| Silver (stream) | `silver/stream_events` | accepted events: de-duplicated, ordered per patient | `batch_id` |
-| Gold (stream) | `gold/stream_scores`, `gold/stream_alerts` | one score per accepted patient-hour; alerts on transitions | `batch_id` |
+| Bronze (stream) | `bronze/stream_events/run=<label>` | every delivered event, duplicates included, with Kafka partition/offset/timestamp | — |
+| Silver (stream) | `silver/stream_events/run=<label>` | accepted events: de-duplicated, ordered per patient | `batch_id` |
+| Gold (stream) | `gold/stream_{scores,alerts}/run=<label>` | one score per accepted patient-hour; alerts on transitions | `batch_id` |
 
 ### Why Bronze keeps strings
 
@@ -113,6 +113,10 @@ into one `array<float>` in exactly the model's feature order.
   round trip per entry: **90 s of driver time** for one table. A broadcast
   join made it 0.56 s. Total plan construction went from 109 s to ~7 s for the
   same plan.
+
+These timings come from a throwaway profiling script run during development
+and were not kept as an artifact; they explain a design choice, they are not a
+benchmark result.
 
 ---
 
@@ -175,11 +179,22 @@ re-thresholded or promoted. `artifacts/current_model.json` still serves
   PySpark refuses to run when driver and worker Python versions differ.
   Library versions are pinned to the host's, so the cluster computes the same
   float32 matrix.
-* **HDFS in named volumes, not on `D:`.** Bind-mounting NTFS into the datanodes
-  goes through Docker Desktop's file share, whose permission emulation the
-  datanode's directory check does not accept. The volumes live in Docker
-  Desktop's disk image (on `C:`), which is the main cost of this choice.
-* **Replication 1 with 2 DataNodes.** Blocks spread over both nodes, so storage
-  really is distributed, without doubling the footprint on a laptop.
+* **HDFS in named volumes, not on `D:`.** A DataNode checks the permissions of
+  its data directory, and Docker Desktop's NTFS bind mounts emulate POSIX
+  permissions; named volumes were chosen up front to avoid that risk. A bind
+  mount was **not** tried, so this is a precaution, not a measured failure. The
+  cost is that HDFS and Kafka data live in Docker Desktop's disk image on `C:`.
+* **Replication 2 with 2 DataNodes.** Every block exists on both nodes, so the
+  file system survives losing either one. Replication is chosen by the client
+  that writes a file, and Spark's Hadoop client never reads the cluster's
+  `hdfs-site.xml`: it defaulted to 3, and `hdfs fsck` showed every
+  Spark-written block as under-replicated. Spark now sets `dfs.replication`
+  explicitly (`HDFS_REPLICATION` in `compose.yaml`), and existing data was
+  brought to 2 with `hdfs dfs -setrep`. The NameNode's re-replication throttle
+  was raised so 40,336 small blocks heal in minutes rather than hours.
+* **Kafka logs on the volume.** The image writes partitions to `/tmp/kafka-logs`
+  unless `KAFKA_LOG_DIRS` is set; with that default, `compose down` discarded
+  every topic. Fixed, and verified by deleting and recreating the container
+  (offsets survived).
 * **Raw files stay small in HDFS.** The landing zone mirrors the published
   layout; the cost of 40,336 small files is measured rather than hidden.

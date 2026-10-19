@@ -103,6 +103,7 @@ services:
     environment:
       SPARK_MASTER: spark://spark-master:7077
       SEPSIS_LAKE_ROOT: hdfs://namenode:8020/sepsis
+      HDFS_REPLICATION: "2"
       SPARK_DRIVER_MEMORY: 1536m
       SPARK_EXECUTOR_MEMORY: ${SPARK_EXECUTOR_MEMORY:-1600m}
     ports: ["4040:4040"]
@@ -129,6 +130,9 @@ services:
       KAFKA_NUM_PARTITIONS: 4
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
+      # Without this the image writes partitions to /tmp/kafka-logs inside the
+      # container, so `compose down` silently discards every topic's data.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports: ["9094:9094"]
     volumes: [kafka-data:/var/lib/kafka/data]
     mem_limit: 900m

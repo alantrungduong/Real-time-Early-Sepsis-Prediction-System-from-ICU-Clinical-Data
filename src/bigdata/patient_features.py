@@ -1,9 +1,10 @@
 """Model matrix for ONE patient's history, for the streaming path.
 
-``build_model_matrix`` is written for many patients at once and costs
-~200-450 ms per call on a single short stay, almost all of it groupby/transform
-machinery. Streaming re-scores one patient per state update, so that overhead
-would dominate. This builds the identical matrix through the *same* Pandas
+``build_model_matrix`` is written for many patients at once; on one patient
+it costs a median 146 ms per call, almost all of it groupby/transform
+machinery, against a median 86 ms for this path
+(reports/bigdata/evidence_builder.json). Streaming re-scores one patient per
+state update, so that overhead matters. This builds the identical matrix through the *same* Pandas
 primitives, called on their documented single-patient path
 (``patient_col=None``):
 

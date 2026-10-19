@@ -1,0 +1,31 @@
+{
+  "collected_at": "2026-10-19T03:29:50.835763+00:00",
+  "cluster_phase1": {
+    "patients": 100,
+    "events_sent": 3731,
+    "unique_patient_hours": 3658,
+    "injected_duplicates": 73,
+    "max_hours": 48,
+    "duplicate_every": 50,
+    "late_every": 37
+  },
+  "cluster_phase2": {
+    "patients": 45,
+    "events_sent": 1578,
+    "unique_patient_hours": 1548,
+    "injected_duplicates": 30,
+    "max_hours": 48,
+    "duplicate_every": 50,
+    "late_every": 37,
+    "hours_of_resent_patients": 213
+  },
+  "demo_rehearsal": {
+    "patients": 30,
+    "events_sent": 925,
+    "unique_patient_hours": 903,
+    "injected_duplicates": 22,
+    "max_hours": 36,
+    "duplicate_every": 40,
+    "late_every": 0
+  }
+}
