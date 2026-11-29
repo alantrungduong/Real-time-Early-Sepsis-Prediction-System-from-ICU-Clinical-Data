@@ -5,10 +5,9 @@
     "p2_val_Utility.png",
     "p2_train_seconds.png",
     "p2_precision_recall_f1.png",
-    "p1_pandas_vs_spark_scalability.png"
+    "p1_pandas_vs_spark_scalability.png",
+    "p2_resource_scaling.png",
+    "p2_retraining_cycle1.png"
   ],
-  "unavailable": [
-    "resource scalability (resource_benchmark.json not executed)",
-    "retraining chart (no completed cycle)"
-  ]
+  "unavailable": []
 }

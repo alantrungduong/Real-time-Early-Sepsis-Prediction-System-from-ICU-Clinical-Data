@@ -192,8 +192,15 @@ với alias `@challenger`. Rollback: `python scripts/phase2/rollback_champion.py
 ## 11. Khả năng mở rộng
 
 Phase 1 (giữ nguyên): Spark nhanh hơn Pandas 4,0× (1x) và 8,0× (5x), 31 triệu dòng trong 568 s.
-Phase 2 bổ sung thí nghiệm **tài nguyên** (cùng khối lượng 1x, thay số core executor) — xem
-`reports/phase2/resource_benchmark.json` nếu đã chạy. Mọi executor nằm trên **một** máy vật lý.
+Phase 2 bổ sung thí nghiệm **tài nguyên** (cùng khối lượng 1x = 1.552.210 dòng, executor 1 GB):
+
+| Cấu hình | Giây | Dòng/giây | Tăng tốc |
+|---|---:|---:|---:|
+| 1 executor × 1 core | 321,9 | 4.823 | 1,00× |
+| 1 executor × 2 core | 230,6 | 6.732 | 1,40× |
+| 2 executor × 2 core | không hoàn tất | — | — |
+
+Cấu hình 4 core thất bại: hai executor 1 GB chạy đồng thời liên tục bị mất (ExecutorLostFailure) khi host chỉ còn ~1,4 GiB RAM trống; được ghi nhận là *không có số đo*, không ngoại suy. Tăng tốc 1,40× thay vì 2× do chi phí cố định (khởi động JVM, dựng plan, broadcast model) và do máy đang chạy tác vụ khác. Mọi executor nằm trên **một** máy vật lý — đây là phân bổ tài nguyên trong một máy, không phải mở rộng đa máy.
 
 ## 12. Hạn chế và hướng phát triển
 

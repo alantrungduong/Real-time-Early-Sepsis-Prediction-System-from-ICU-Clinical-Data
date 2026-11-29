@@ -21,6 +21,8 @@
     cùng phiên, không phải số đo sạch;
   * mỗi cấu hình chạy **một lần**, không có khoảng tin cậy.
 
+* Benchmark tài nguyên chỉ hoàn tất 2/3 cấu hình (1 và 2 core); cấu hình 2 executor × 2 core bị mất executor do thiếu RAM.
+
 ## 3. Huấn luyện Phase 2
 
 * **Huấn luyện đơn máy (native)** cho cả 6 thuật toán (scikit-learn, XGBoost, LightGBM, CatBoost).

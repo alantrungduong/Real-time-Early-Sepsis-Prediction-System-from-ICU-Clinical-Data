@@ -1,0 +1,70 @@
+{
+  "label": "p2_resource_2c_2pe",
+  "generated_at": "2026-11-29T11:55:57.114694+00:00",
+  "workload": "Silver -> 415 frozen features -> frozen XGBoost probabilities (no training, no disk sink)",
+  "data_note": "Scale k = the corpus replicated k times with distinct patient ids. Replicated, not independent clinical data.",
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "cpu_cores_logical": 12,
+    "cpu_cores_physical": 6,
+    "ram_total_gib": 5.79,
+    "ram_available_gib_at_start": 1.22,
+    "python": "3.12.16"
+  },
+  "engine": "spark",
+  "base_rows": 1552210,
+  "base_patients": 40336,
+  "results": [
+    {
+      "stage": "spark_1x",
+      "rows": 1552210,
+      "patients": 40336,
+      "scale": 1,
+      "seconds": 230.558,
+      "peak_tree_rss_gib": 0.782,
+      "host_cpu_seconds": 1201.5,
+      "rows_per_sec": 6732.4
+    }
+  ],
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261129115003-0004",
+    "default_parallelism": 2,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.8:38507",
+        "cores": 2,
+        "completed_tasks": 17,
+        "failed_tasks": 0,
+        "task_time_ms": 530457,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "172.19.0.10:35991",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 359581,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 1,
+    "worker_tasks": 17,
+    "driver_tasks": 0
+  },
+  "stages": [
+    {
+      "stage": "spark_1x",
+      "rows": 1552210,
+      "patients": 40336,
+      "scale": 1,
+      "seconds": 230.558,
+      "peak_tree_rss_gib": 0.782,
+      "host_cpu_seconds": 1201.5,
+      "rows_per_sec": 6732.4
+    }
+  ],
+  "total_seconds": 336.497
+}

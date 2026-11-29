@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-11-29T12:09:37.918665+00:00",
+  "workload": "1x corpus (1,552,210 rows): HDFS Silver -> 415 features -> frozen model, noop sink",
+  "machine_note": "All executors are containers on ONE physical machine (6.2 GB Docker VM) while an unrelated workload also ran on the host; this is resource allocation within one host, not multi-machine scaling.",
+  "output_consistency": "identical row count (1,552,210) in both completed configs",
+  "runs": [
+    {
+      "label": "p2_resource_1c_1pe",
+      "status": "ok",
+      "total_cores": 1,
+      "executor_cores": 1,
+      "executor_memory": "1g",
+      "seconds": 321.86,
+      "rows": 1552210,
+      "rows_per_sec": 4822.6,
+      "worker_tasks": 17,
+      "driver_tasks": 0,
+      "speedup_vs_1_core": 1.0,
+      "executors": 1
+    },
+    {
+      "label": "p2_resource_2c_2pe",
+      "status": "ok",
+      "total_cores": 2,
+      "executor_cores": 2,
+      "executor_memory": "1g",
+      "seconds": 230.558,
+      "rows": 1552210,
+      "rows_per_sec": 6732.4,
+      "worker_tasks": 17,
+      "driver_tasks": 0,
+      "speedup_vs_1_core": 1.396,
+      "executors": 1
+    },
+    {
+      "label": "p2_resource_4c_2pe",
+      "status": "not completed: with 2 executors x 1 GB running concurrently, executors were repeatedly lost (ExecutorLostFailure 'Remote RPC client disassociated', consistent with container memory kills) and Spark kept retrying for >16 min; stopped manually. Host had ~1.4 GiB free (unrelated workload running). No measurement recorded.",
+      "total_cores": 4,
+      "executor_cores": 2,
+      "executor_memory": "1g"
+    }
+  ]
+}

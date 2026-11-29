@@ -30,7 +30,7 @@ nhau), *unit test*, *smoke test*.
 | Bỏ qua khi thiếu dữ liệu mới | ✅ | cycle2: `skipped`, 0 bệnh nhân mới |
 | Rollback | ✅ | `reports/phase2/rollback_drill.json` |
 | Triển khai champion mới vào streaming (khởi động lại có kiểm soát) | ✅ tích hợp | `p2_stream_cluster_v2.json` (ghim `catboost-v2`) |
-| Benchmark tài nguyên | xem mục 4 | `reports/phase2/resource_benchmark.json` |
+| Benchmark tài nguyên | 🟡 2/3 cấu hình | `reports/phase2/resource_benchmark.json` (1 core 321,9 s; 2 core 230,6 s = 1,40×; 4 core không hoàn tất — executor bị mất do thiếu RAM) |
 | Prometheus/Grafana, drift, CI/CD mở rộng | ⏸ | `FINAL_LIMITATIONS.md` mục 6 |
 
 ## 2. Huấn luyện và chọn champion (cycle0)
@@ -71,7 +71,7 @@ nhau), *unit test*, *smoke test*.
 * Phase 1 (giữ nguyên): `reports/bigdata/benchmark_summary.md`, hình `reports/phase2/figures/p1_pandas_vs_spark_scalability.png`.
 * Phase 2 — Gold `features_p2` 1.552.210 dòng: 398,8 s trên cụm (executor 1 GB).
 * Batch inference champion (308.792 dòng): XGBoost v1 44,3 s; CatBoost v2 35,2 s.
-* Benchmark tài nguyên (nếu đã chạy): `resource_benchmark.json`, hình `p2_resource_scaling.png`.
+* Benchmark tài nguyên (cùng khối lượng 1x, 1.552.210 dòng, executor 1 GB): 1 executor × 1 core **321,9 s** (4.823 dòng/s); 1 executor × 2 core **230,6 s** (6.732 dòng/s, tăng tốc 1,40×); 2 executor × 2 core **không hoàn tất** — executor liên tục bị mất (ExecutorLostFailure, phù hợp với bị kill do hết bộ nhớ) khi host chỉ còn ~1,4 GiB trống; không có số đo. Cùng số dòng đầu ra ở 2 cấu hình hoàn tất. Một máy vật lý.
 
 ## 5. Kiểm thử
 

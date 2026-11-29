@@ -112,10 +112,10 @@ def resource_chart(made, missing):
     if not data or not data.get("runs"):
         missing.append("resource scalability (resource_benchmark.json not executed)")
         return
-    runs = data["runs"]
+    runs = [r for r in data["runs"] if r.get("status") == "ok"]
     fig, ax = plt.subplots(figsize=(6, 3.2))
     labels = [f"{r['executors']} exec × {r['executor_cores']} cores" for r in runs]
-    _bar(ax, labels, [r["seconds"] for r in runs], f"Same workload ({data['workload']}), different executors",
+    _bar(ax, labels, [r["seconds"] for r in runs], "Cùng khối lượng 1x (1.552.210 dòng), khác số core executor",
          "seconds", fmt="{:.1f}")
     fig.tight_layout()
     path = OUT / "p2_resource_scaling.png"
@@ -135,7 +135,7 @@ def retraining_chart(made, missing):
         fig, ax = plt.subplots(figsize=(6.4, 3.2))
         labels = [f"{r['role']}: {r['algorithm']}" for r in rows]
         _bar(ax, labels, [r["val_AUPRC"] for r in rows],
-             f"{cycle['cycle_id']} — promotion-cohort AUPRC; decision: {cycle['decision'][:40]}", "AUPRC")
+             f"{cycle['cycle_id']} — AUPRC trên cohort promotion", f"AUPRC  |  quyết định: {cycle['decision'][:45]}")
         fig.tight_layout()
         path = OUT / f"p2_retraining_{cycle['cycle_id']}.png"
         fig.savefig(path, dpi=150)
