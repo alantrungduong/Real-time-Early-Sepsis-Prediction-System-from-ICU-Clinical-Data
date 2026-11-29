@@ -56,7 +56,11 @@ docker compose -f docker/compose.yaml --profile jobs run --rm -e SPARK_CORES_MAX
   --model-uri models:/sepsis_prediction_model@champion --serving-dir file:///opt/sepsis/data/lake/serving_demo_p2 \
   --starting-offsets latest --run-seconds 600 --trigger-seconds 5 --partitions 8 --report-dir /opt/sepsis/reports/phase2
 ```
-Đợi dòng `pinned models:/sepsis_prediction_model@champion -> catboost-v2 (threshold 0.425)` (champion hiện tại sau cycle1; trước cycle1 là `xgboost-v1`).
+Dòng `pinned models:/sepsis_prediction_model@champion -> catboost-v2 (threshold 0.425)` xác nhận version
+được ghim (champion hiện tại sau cycle1; trước cycle1 là `xgboost-v1`). **Chỉ chạy producer (mục 5) sau
+dòng `READY: Kafka offsets fixed for both queries`.** Dòng `pinned` in ra *trước* khi query khởi động;
+với `--starting-offsets latest`, sự kiện gửi trước READY sẽ không được đọc (buổi chạy `demo_2244` chấm
+0 dòng, nhiều khả năng vì lý do này).
 Ý chính: alias được phân giải thành **một version cụ thể** lúc khởi động, kiểm tra hợp đồng + smoke
 test, rồi broadcast; `artifacts/phase2/deployed_model.json` được ghi.
 

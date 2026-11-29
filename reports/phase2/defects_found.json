@@ -37,6 +37,18 @@
       "symptom": "CatBoostError after fit",
       "root_cause": "set_params forbidden on fitted CatBoost model",
       "fix": "removed post-fit set_params"
+    },
+    {
+      "id": "dag-skip-not-recorded",
+      "symptom": "Airflow run skipped at check_eligibility left no record in retraining_summary.json (only in Airflow log)",
+      "root_cause": "eligibility gate duplicated in the DAG and in run_cycle; the DAG copy raised AirflowSkipException without writing the summary, and a later skip would have overwritten an earlier skip record",
+      "fix": "single shared gate src/phase2/retraining.py::eligibility used by DAG and CLI; every skip appended to cycles[<id>].attempts without overwriting; unit tests added"
+    },
+    {
+      "id": "stream-producer-race",
+      "symptom": "demo_2244 streaming run scored 0 rows (no errors) while the producer was run",
+      "root_cause": "inferred (producer log lost): the demo guide said to start the producer at the pinned line, which is printed before the queries resolve their Kafka offsets; with startingOffsets=latest earlier events are never read",
+      "fix": "run_streaming prints READY only after both queries report progress; guide updated to wait for READY"
     }
   ]
 }

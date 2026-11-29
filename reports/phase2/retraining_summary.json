@@ -114,24 +114,40 @@
     },
     {
       "cycle_id": "cycle2",
-      "started_at": "2026-11-29T11:22:59.974184+00:00",
+      "started_at": "2026-11-29T16:24:56.785220+00:00",
+      "trigger": "manual-verification",
       "discovery": {
-        "files": {
-          "accepted": 0,
-          "rejected": 0,
-          "duplicates": 0,
-          "rejections": [],
-          "ledger_patients": 250
-        }
+        "note": "host verification; Docker stopped, Kafka not drained"
       },
-      "labelled_patients_total": 250,
-      "new_labelled_patients": 0,
+      "labelled_patients_total": 290,
+      "new_labelled_patients": 40,
+      "min_new_patients": 200,
       "status": "skipped",
       "decision": "retain current champion",
       "reasons": [
-        "only 0 new labelled patients (< 200)"
+        "only 40 new labelled patients (< 200)"
+      ],
+      "attempts": [
+        {
+          "started_at": "2026-11-29T11:22:59.974184+00:00",
+          "trigger": null,
+          "labelled_patients_total": 250,
+          "new_labelled_patients": 0,
+          "reasons": [
+            "only 0 new labelled patients (< 200)"
+          ]
+        },
+        {
+          "started_at": "2026-11-29T16:24:56.785220+00:00",
+          "trigger": "manual-verification",
+          "labelled_patients_total": 290,
+          "new_labelled_patients": 40,
+          "reasons": [
+            "only 40 new labelled patients (< 200)"
+          ]
+        }
       ]
     }
   ],
-  "updated_at": "2026-11-29T11:23:00.174030+00:00"
+  "updated_at": "2026-11-29T16:24:56.786048+00:00"
 }

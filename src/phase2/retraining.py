@@ -29,11 +29,54 @@ from src.phase2.serving import SepsisModel
 SUMMARY = REPORT_DIR / "retraining_summary.json"
 
 
+_ATTEMPT_KEYS = ("started_at", "trigger", "labelled_patients_total", "new_labelled_patients", "reasons")
+
+
+def _attempt(record: dict[str, Any]) -> dict[str, Any]:
+    return {k: record.get(k) for k in _ATTEMPT_KEYS}
+
+
 def _append_summary(record: dict[str, Any]) -> None:
+    """Upsert a cycle record. Skips never erase earlier evidence: repeated skips of the
+    same pending cycle accumulate in ``attempts``; a cycle that later completes keeps
+    them as ``skipped_attempts``."""
     summary = read_json(SUMMARY, {"cycles": []}) or {"cycles": []}
+    prior = next((c for c in summary["cycles"] if c["cycle_id"] == record["cycle_id"]), None)
+    if prior is not None and prior.get("status") == "skipped":
+        history = prior.get("attempts") or [_attempt(prior)]
+        if record.get("status") == "skipped":
+            record = {**record, "attempts": history + [_attempt(record)]}
+        else:
+            record = {**record, "skipped_attempts": history}
     summary["cycles"] = [c for c in summary["cycles"] if c["cycle_id"] != record["cycle_id"]] + [record]
     summary["updated_at"] = datetime.now(timezone.utc).isoformat()
     write_json(SUMMARY, summary)
+
+
+def eligibility(discovered: dict[str, Any] | None = None, cycle_id: str | None = None,
+                force: bool = False, trigger: str = "cli") -> tuple[bool, dict[str, Any]]:
+    """Single source of truth for the retraining gate (used by the DAG and by ``run_cycle``).
+
+    Returns ``(eligible, record)``. When not eligible, the skip is written to
+    ``retraining_summary.json`` before returning, so every skipped run leaves evidence.
+    """
+    ledger = outcomes.labelled_patients()
+    state = outcomes.ingested_state()
+    labelled = sorted(ledger["patient_id"].astype(str).unique())
+    new = [p for p in labelled if p not in state]
+    previous_cycles = (read_json(SUMMARY, {"cycles": []}) or {"cycles": []})["cycles"]
+    cycle_id = cycle_id or f"cycle{1 + sum(1 for c in previous_cycles if c.get('status') == 'completed')}"
+    minimum = int(load_phase2_config()["retraining"]["min_new_patients"])
+    record: dict[str, Any] = {"cycle_id": cycle_id, "started_at": datetime.now(timezone.utc).isoformat(),
+                              "trigger": trigger, "discovery": discovered,
+                              "labelled_patients_total": len(labelled), "new_labelled_patients": len(new),
+                              "min_new_patients": minimum}
+    if len(new) < minimum and not force:
+        record.update({"status": "skipped", "decision": "retain current champion",
+                       "reasons": [f"only {len(new)} new labelled patients (< {minimum})"]})
+        _append_summary(record)
+        return False, record
+    return True, record
 
 
 def discover(kafka_bootstrap: str | None = None) -> dict[str, Any]:
@@ -92,27 +135,19 @@ def evaluate_bundle(bundle_dir, promotion: snapshots.Part) -> dict[str, Any]:
 
 
 def run_cycle(cycle_id: str | None = None, model_names: list[str] | None = None,
-              kafka_bootstrap: str | None = None, force: bool = False) -> dict[str, Any]:
+              kafka_bootstrap: str | None = None, force: bool = False,
+              trigger: str = "cli") -> dict[str, Any]:
     from src.phase2 import training
 
     cfg = load_phase2_config()
-    started = datetime.now(timezone.utc).isoformat()
     discovered = discover(kafka_bootstrap)
-    ledger = outcomes.labelled_patients()
-    state = outcomes.ingested_state()
-    labelled = sorted(ledger["patient_id"].astype(str).unique())
-    new = [p for p in labelled if p not in state]
-    previous_cycles = (read_json(SUMMARY, {"cycles": []}) or {"cycles": []})["cycles"]
-    cycle_id = cycle_id or f"cycle{1 + sum(1 for c in previous_cycles if c.get('status') == 'completed')}"
-    record: dict[str, Any] = {"cycle_id": cycle_id, "started_at": started, "discovery": discovered,
-                              "labelled_patients_total": len(labelled), "new_labelled_patients": len(new)}
-
-    minimum = int(cfg["retraining"]["min_new_patients"])
-    if len(new) < minimum and not force:
-        record.update({"status": "skipped", "decision": "retain current champion",
-                       "reasons": [f"only {len(new)} new labelled patients (< {minimum})"]})
-        _append_summary(record)
+    eligible, record = eligibility(discovered, cycle_id, force, trigger)
+    if not eligible:
         return record
+    cycle_id = record["cycle_id"]
+    ledger = outcomes.labelled_patients()
+    labelled = sorted(ledger["patient_id"].astype(str).unique())
+    previous_cycles = (read_json(SUMMARY, {"cycles": []}) or {"cycles": []})["cycles"]
 
     # Every labelled replay patient so far (cumulative), checked against Gold.
     part, problems = quality_check(ledger, labelled)

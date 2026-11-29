@@ -227,6 +227,20 @@ def run(args: argparse.Namespace) -> dict:
 
     print(f"\nStreaming '{args.label}' source={args.source} master={spark.sparkContext.master}\n"
           f"  lake={root}\n  serving={serving}\n  checkpoints={checkpoints}\n", flush=True)
+    if not args.available_now:
+        # With startingOffsets=latest, events sent before a query has resolved its initial
+        # offsets are never read. A query reports progress only after that resolution, so
+        # wait for the first progress of BOTH queries before telling the operator to send.
+        ready_deadline = time.time() + 180
+        queries = (bronze_query, scoring_query)
+        while (time.time() < ready_deadline and all(q.isActive for q in queries)
+               and any(q.lastProgress is None for q in queries)):
+            time.sleep(1)
+        if all(q.lastProgress is not None for q in queries):
+            print("  READY: Kafka offsets fixed for both queries - start the producer now", flush=True)
+        else:
+            print("  NOT READY after 180 s: queries have not reported progress; events sent now may be "
+                  "missed with --starting-offsets latest", flush=True)
     started = time.time()
     try:
         if args.available_now:

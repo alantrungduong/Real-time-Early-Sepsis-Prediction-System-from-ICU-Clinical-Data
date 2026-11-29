@@ -27,7 +27,7 @@ nhau), *unit test*, *smoke test*.
 | Nhãn trễ qua `icu.outcomes` + ledger kiểm định | ✅ tích hợp | ledger 250/250; chạy lại đọc 0 (idempotent); unit test cổng nhãn |
 | Retraining tự động bằng Airflow (chạy thật) | ✅ tích hợp | `reports/phase2/retraining_summary.json` (cycle1), log `airflow dags test` |
 | Champion–challenger + promotion | ✅ | cycle1: CatBoost v2 được promote (chính sách định trước) |
-| Bỏ qua khi thiếu dữ liệu mới | ✅ | cycle2: `skipped`, 0 bệnh nhân mới |
+| Bỏ qua khi thiếu dữ liệu mới | ✅ | cycle2: `skipped`; `retraining_summary.json` → `cycles[cycle2].attempts` (0 rồi 40 bệnh nhân mới, đều < 200) |
 | Rollback | ✅ | `reports/phase2/rollback_drill.json` |
 | Triển khai champion mới vào streaming (khởi động lại có kiểm soát) | ✅ tích hợp | `p2_stream_cluster_v2.json` (ghim `catboost-v2`) |
 | Benchmark tài nguyên | 🟡 2/3 cấu hình | `reports/phase2/resource_benchmark.json` (1 core 321,9 s; 2 core 230,6 s = 1,40×; 4 core không hoàn tất — executor bị mất do thiếu RAM) |
@@ -64,7 +64,12 @@ nhau), *unit test*, *smoke test*.
 * Quyết định: **promote CatBoost v2** — AUPRC +0,00323 (yêu cầu ≥ 0,002), Utility giảm 0,00140 (cho
   phép ≤ 0,01). `previous_champion` = v1. Lưu ý: mức tăng nhỏ, trên một cohort 3.026 bệnh nhân, một
   lần chạy — không kết luận CatBoost "tốt hơn" một cách thống kê.
-* `cycle2` chạy ngay sau đó: **bỏ qua** (0 bệnh nhân mới < 200).
+* `cycle2` chạy ngay sau đó: **bỏ qua** (0 bệnh nhân mới < 200). Sau buổi demo replay thêm 40 bệnh nhân
+  `replay_w2`, DAG chạy lại (`airflow dags test`) cũng **bỏ qua** (40 < 200). Trước khi sửa, lần bỏ qua
+  của DAG chỉ có trong log Airflow; nay cổng điều kiện là một hàm dùng chung
+  (`src/phase2/retraining.py::eligibility`) và mọi lần bỏ qua được ghi vào `cycles[cycle2].attempts`
+  mà không ghi đè lần trước (lần 40 bệnh nhân được ghi bằng cách gọi trực tiếp hàm này trên host vì
+  Docker đã tắt; trường `trigger` ghi rõ).
 
 ## 4. Hiệu năng và khả năng mở rộng
 

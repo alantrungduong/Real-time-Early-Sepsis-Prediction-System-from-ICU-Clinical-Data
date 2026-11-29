@@ -184,6 +184,9 @@ với alias `@challenger`. Rollback: `python scripts/phase2/rollback_champion.py
   −0,00140 ≤ 0,01; smoke test đạt); v1 thành `@previous_champion`. Mức tăng nhỏ, một lần chạy, một
   cohort — đây là minh hoạ cơ chế, không phải kết luận thống kê về thuật toán.
 * `cycle2` (chạy ngay sau): **bỏ qua** — 0 bệnh nhân mới có nhãn (< 200), champion giữ nguyên.
+  Sau khi replay thêm 40 bệnh nhân, chạy lại vẫn **bỏ qua** (40 < 200). Mọi lần bỏ qua được lưu trong
+  `retraining_summary.json` → `cycles[cycle2].attempts` (cổng điều kiện dùng chung
+  `retraining.eligibility`, DAG và CLI gọi cùng một hàm; bỏ qua không ghi đè bằng chứng cũ).
 * Diễn tập rollback: champion 2 → 1 → 2 (`reports/phase2/rollback_drill.json`).
 * **Triển khai có kiểm soát:** job streaming được khởi động lại, ghim `catboost-v2` (ngưỡng 0,425),
   phát lại 40 bệnh nhân replay_w2: 1.436/1.436 giờ trùng từng bit với suy luận batch của v2 trên cụm

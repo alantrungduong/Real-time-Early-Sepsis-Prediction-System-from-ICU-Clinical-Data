@@ -1,0 +1,99 @@
+{
+  "label": "demo_2244",
+  "generated_at": "2026-11-29T15:56:22.920730+00:00",
+  "source": "kafka",
+  "paths": {
+    "bronze": "hdfs://namenode:8020/sepsis/bronze/stream_events/run=demo_2244",
+    "silver": "hdfs://namenode:8020/sepsis/silver/stream_events/run=demo_2244",
+    "gold_scores": "hdfs://namenode:8020/sepsis/gold/stream_scores/run=demo_2244",
+    "gold_alerts": "hdfs://namenode:8020/sepsis/gold/stream_alerts/run=demo_2244",
+    "serving_scores": "file:///opt/sepsis/data/lake/serving_demo_p2/stream_scores",
+    "serving_alerts": "file:///opt/sepsis/data/lake/serving_demo_p2/stream_alerts"
+  },
+  "checkpoints": "hdfs://namenode:8020/sepsis/_checkpoints/streaming/demo_2244",
+  "model": {
+    "name": "catboost-v2",
+    "sha256": "c39e0016b3888dafa4bb8526175054e52e5a9295a73aee45812c77a37e03b49f",
+    "threshold": 0.425
+  },
+  "run_seconds": 603.3,
+  "errors": {},
+  "batches": [],
+  "rows_scored": 0,
+  "alerts": 0,
+  "scoring_progress_tail": [
+    {
+      "batchId": 112,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2460
+    },
+    {
+      "batchId": 113,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2777
+    },
+    {
+      "batchId": 114,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 3214
+    },
+    {
+      "batchId": 115,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2808
+    },
+    {
+      "batchId": 116,
+      "numInputRows": 0,
+      "inputRowsPerSecond": 0.0,
+      "processedRowsPerSecond": 0.0,
+      "durationMs": 2510
+    }
+  ],
+  "state_rows_last": 0,
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261129154534-0006",
+    "default_parallelism": 2,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.8:46591",
+        "cores": 1,
+        "completed_tasks": 528,
+        "failed_tasks": 0,
+        "task_time_ms": 345039,
+        "is_active": true
+      },
+      {
+        "id": "1",
+        "host_port": "172.19.0.6:37503",
+        "cores": 1,
+        "completed_tasks": 526,
+        "failed_tasks": 0,
+        "task_time_ms": 348422,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "172.19.0.10:38669",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 658075,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 2,
+    "worker_tasks": 1054,
+    "driver_tasks": 0
+  }
+}

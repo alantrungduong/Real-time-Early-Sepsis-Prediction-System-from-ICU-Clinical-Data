@@ -47,23 +47,21 @@ def sepsis_phase2_retraining():
         return retraining.discover(KAFKA)
 
     @task
-    def check_eligibility(_discovered: dict) -> int:
-        from src.phase2 import outcomes
-        from src.phase2.config import load_phase2_config
+    def check_eligibility(discovered: dict) -> int:
+        # Same gate as run_cycle; a skip is written to retraining_summary.json before raising.
+        from src.phase2 import retraining
 
-        ledger = outcomes.labelled_patients()
-        state = outcomes.ingested_state()
-        new = [p for p in ledger["patient_id"].astype(str).unique() if p not in state]
-        minimum = int(load_phase2_config()["retraining"]["min_new_patients"])
-        if len(new) < minimum:
-            raise AirflowSkipException(f"{len(new)} new labelled patients < {minimum}; champion retained")
-        return len(new)
+        eligible, record = retraining.eligibility(discovered, trigger="airflow")
+        if not eligible:
+            raise AirflowSkipException(f"{record['reasons'][0]}; champion retained (recorded as "
+                                       f"{record['cycle_id']} skipped in retraining_summary.json)")
+        return record["new_labelled_patients"]
 
     @task(pool="sepsis_training", execution_timeout=timedelta(hours=2))
     def retrain_and_decide(_n_new: int) -> dict:
         from src.phase2 import retraining
 
-        record = retraining.run_cycle(model_names=MODELS, kafka_bootstrap=None)
+        record = retraining.run_cycle(model_names=MODELS, kafka_bootstrap=None, trigger="airflow")
         return {k: record.get(k) for k in ("cycle_id", "status", "decision", "challenger_version")}
 
     @task

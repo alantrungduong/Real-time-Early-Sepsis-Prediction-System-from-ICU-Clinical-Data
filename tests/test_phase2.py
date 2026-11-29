@@ -167,6 +167,49 @@ def test_selection_ranks_by_auprc_and_enforces_eligibility():
     assert [r["algorithm"] for r in table][:2] == ["d", "b"] and not table[0]["eligible"]
 
 
+# ------------------------------------------------------------------ retraining gate evidence
+def _gate_env(monkeypatch, tmp_path, labelled, ingested, minimum=200):
+    from src.phase2 import retraining
+
+    summary = tmp_path / "retraining_summary.json"
+    monkeypatch.setattr(retraining, "SUMMARY", summary)
+    monkeypatch.setattr(retraining.outcomes, "labelled_patients",
+                        lambda: pd.DataFrame({"patient_id": [str(p) for p in labelled]}))
+    monkeypatch.setattr(retraining.outcomes, "ingested_state", lambda: {str(p): "c" for p in ingested})
+    monkeypatch.setattr(retraining, "load_phase2_config", lambda: {"retraining": {"min_new_patients": minimum}})
+    return retraining, summary
+
+
+def test_retraining_skip_is_recorded_and_history_kept(monkeypatch, tmp_path):
+    retraining, summary = _gate_env(monkeypatch, tmp_path, labelled=range(250), ingested=range(250))
+    summary.write_text(json.dumps({"cycles": [{"cycle_id": "cycle1", "status": "completed"}]}), encoding="utf-8")
+
+    eligible, record = retraining.eligibility(trigger="airflow")
+    assert not eligible and record["cycle_id"] == "cycle2" and record["new_labelled_patients"] == 0
+
+    _gate_env(monkeypatch, tmp_path, labelled=range(290), ingested=range(250))
+    eligible, record = retraining.eligibility(trigger="airflow")
+    assert not eligible and record["new_labelled_patients"] == 40
+
+    cycles = json.loads(summary.read_text(encoding="utf-8"))["cycles"]
+    assert [c["cycle_id"] for c in cycles] == ["cycle1", "cycle2"]
+    cycle2 = cycles[1]
+    assert cycle2["status"] == "skipped" and cycle2["trigger"] == "airflow"
+    assert [a["new_labelled_patients"] for a in cycle2["attempts"]] == [0, 40]  # first skip not overwritten
+
+
+def test_retraining_gate_passes_without_writing(monkeypatch, tmp_path):
+    retraining, summary = _gate_env(monkeypatch, tmp_path, labelled=range(500), ingested=range(250))
+    eligible, record = retraining.eligibility()
+    assert eligible and record["new_labelled_patients"] == 250 and record["cycle_id"] == "cycle1"
+    assert not summary.exists()
+
+
+def test_dag_gate_delegates_to_shared_eligibility():
+    source = (ROOT / "dags/sepsis_phase2_retraining_dag.py").read_text(encoding="utf-8")
+    assert "retraining.eligibility(" in source and "ingested_state(" not in source  # no duplicated gate
+
+
 # ------------------------------------------------------------------ dashboard navigation
 def test_realtime_and_model_pages_are_registered_in_navigation():
     source = (ROOT / "app/streamlit_app.py").read_text(encoding="utf-8")
