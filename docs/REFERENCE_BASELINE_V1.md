@@ -140,9 +140,10 @@ What is documented and verified:
 
 What follows from that:
 
-- The Sepsyd authors trained on that same public corpus, so the 8,067 hold-out
-  patients were very likely part of their training data. Sepsyd is being scored
-  on data it has already seen. `team_v1` is not.
+- The Sepsyd authors trained on that same public corpus, so some or all of the
+  8,067 hold-out patients **may** have been part of their training data. This
+  overlap cannot be excluded, but it has not been established either: their
+  training split is unpublished. `team_v1` has provably not seen them.
 
 What could **not** be verified:
 
@@ -253,7 +254,8 @@ candidates, same 3-fold search and 10-fold finalization, same 415 features, same
 - **Timing is an upper bound.** Hibernation and paging, as above. A clean
   measurement would need an idle machine and an uninterrupted run; neither was
   available.
-- **The Sepsyd comparison is contaminated.** Section 5.
+- **The Sepsyd comparison is potentially contaminated** (possible, unverifiable
+  training overlap). Section 5.
 - **No per-fold checkpointing.** The CV checkpoint is written only after all 19
   fold-fits finish, which is why two interruptions cost everything up to that
   point. Worth fixing before any future long run; not fixed here because fixing

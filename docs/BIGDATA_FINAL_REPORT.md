@@ -335,10 +335,12 @@ Chạy trên cụm: ma trận nhầm lẫn và Utility trùng khớp trên mọi
 lệch tối đa 1,2 × 10⁻⁷). Nhóm **không** sửa hàm sigmoid dùng chung, vì làm vậy sẽ thay đổi đầu ra
 của mô hình đóng băng trên chính Windows.
 
-**Về so sánh với Sepsyd.** Mô hình Sepsyd đang được phục vụ gần như chắc chắn đã được huấn
-luyện trên chính các bệnh nhân hold-out này (mô hình được tác giả huấn luyện sẵn trên toàn bộ tập
-huấn luyện công khai của Challenge). Do đó nó **không** được dùng ở bất kỳ đâu trong báo cáo như
-một thước đo khả năng tổng quát hoá.
+**Về so sánh với Sepsyd.** Mô hình Sepsyd là bản dự thi đã huấn luyện sẵn của nhóm tác giả, và
+tập hold-out của đề tài được rút từ chính tập huấn luyện công khai của Challenge. Tác giả không
+công bố mã huấn luyện hay danh sách bệnh nhân đã dùng, nên **không thể loại trừ** khả năng các bệnh
+nhân hold-out nằm trong dữ liệu huấn luyện của Sepsyd — nhưng điều đó cũng **chưa được xác lập**.
+Vì sự chồng lấn tiềm ẩn này, Sepsyd **không** được dùng ở bất kỳ đâu trong báo cáo như một thước
+đo khả năng tổng quát hoá.
 
 ### 6.2 Xử lý phân tán (RQ2)
 

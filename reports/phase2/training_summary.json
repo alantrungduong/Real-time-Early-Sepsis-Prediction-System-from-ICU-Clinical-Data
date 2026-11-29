@@ -1,0 +1,119 @@
+{
+  "cycle_id": "cycle0",
+  "snapshot_id": "cycle0",
+  "generated_at": "2026-11-29T10:08:02.157541+00:00",
+  "data": {
+    "train_rows": 193972,
+    "train_patients": 5000,
+    "train_positive_rows": 3657,
+    "calibration_rows": 115652,
+    "calibration_patients": 3027,
+    "promotion_rows": 114798,
+    "promotion_patients": 3026
+  },
+  "models": [
+    {
+      "algorithm": "logistic_regression",
+      "execution_mode": "single-node native (scikit-learn, lbfgs)",
+      "train_seconds": 64.51,
+      "train_peak_rss_gib": 1.831,
+      "model_size_mb": 0.014,
+      "params": {
+        "C": 0.1,
+        "max_iter": 300,
+        "class_weight": "balanced"
+      },
+      "run_id": "719d1d43716940c18380201cd68bd06e"
+    },
+    {
+      "algorithm": "decision_tree",
+      "execution_mode": "single-node native (scikit-learn)",
+      "train_seconds": 56.65,
+      "train_peak_rss_gib": 0.962,
+      "model_size_mb": 0.008,
+      "params": {
+        "max_depth": 8,
+        "min_samples_leaf": 200,
+        "class_weight": "balanced"
+      },
+      "run_id": "7e4bf725f5ba4ee9986c08893042f0d4"
+    },
+    {
+      "algorithm": "random_forest",
+      "execution_mode": "single-node native (scikit-learn, 4 threads)",
+      "train_seconds": 110.81,
+      "train_peak_rss_gib": 1.0,
+      "model_size_mb": 3.424,
+      "params": {
+        "n_estimators": 150,
+        "max_depth": 12,
+        "min_samples_leaf": 50,
+        "max_features": "sqrt",
+        "max_samples": 0.5,
+        "class_weight": "balanced_subsample"
+      },
+      "run_id": "6cd80b4f8fdb4a348f973461382c7842"
+    },
+    {
+      "algorithm": "xgboost",
+      "execution_mode": "single-node native (xgboost hist, 4 threads)",
+      "train_seconds": 92.89,
+      "train_peak_rss_gib": 1.343,
+      "model_size_mb": 0.088,
+      "params": {
+        "n_estimators": 600,
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "subsample": 0.8,
+        "colsample_bytree": 0.6,
+        "min_child_weight": 5,
+        "tree_method": "hist",
+        "early_stopping_rounds": 40,
+        "max_scale_pos_weight": 40,
+        "best_iteration": 150,
+        "scale_pos_weight": 40.0
+      },
+      "run_id": "49a5ee91e7374696a3c159c4f2aab189"
+    },
+    {
+      "algorithm": "lightgbm",
+      "execution_mode": "single-node native (LightGBM, 4 threads)",
+      "train_seconds": 23.54,
+      "train_peak_rss_gib": 1.563,
+      "model_size_mb": 0.212,
+      "params": {
+        "n_estimators": 600,
+        "num_leaves": 31,
+        "max_depth": 6,
+        "learning_rate": 0.05,
+        "subsample": 0.8,
+        "subsample_freq": 1,
+        "colsample_bytree": 0.6,
+        "min_child_samples": 50,
+        "reg_lambda": 1.0,
+        "early_stopping_rounds": 40,
+        "max_scale_pos_weight": 40,
+        "best_iteration": 126,
+        "scale_pos_weight": 40.0
+      },
+      "run_id": "68522c161e59446d9e4c754fce1a354e"
+    },
+    {
+      "algorithm": "catboost",
+      "execution_mode": "single-node native (CatBoost CPU, 4 threads)",
+      "train_seconds": 65.09,
+      "train_peak_rss_gib": 1.798,
+      "model_size_mb": 1.06,
+      "params": {
+        "iterations": 600,
+        "depth": 6,
+        "learning_rate": 0.08,
+        "l2_leaf_reg": 3.0,
+        "early_stopping_rounds": 40,
+        "max_scale_pos_weight": 40,
+        "best_iteration": 150
+      },
+      "run_id": "e703db8b85f34c719b57361fb166d4d3"
+    }
+  ]
+}

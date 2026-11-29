@@ -1,0 +1,8 @@
+# Airflow 3 with the libraries the Phase 2 retraining DAG imports. Versions are
+# pinned to the ones used on the host so bundles trained here load everywhere.
+FROM apache/airflow:3.2.2-python3.12
+USER airflow
+RUN pip install --no-cache-dir \
+      "mlflow==3.11.1" "xgboost-cpu==3.2.0" "lightgbm==4.7.0" "catboost==1.2.10" \
+      "scikit-learn==1.7.2" "pandas==2.3.3" "numpy==2.3.5" "pyarrow==21.0.0" \
+      "confluent-kafka>=2.5,<3" "psutil>=5.9" "PyYAML>=6.0" "joblib>=1.3"

@@ -1,0 +1,7 @@
+algorithm,execution_mode,val_AUPRC,val_AUROC,val_Utility,val_Precision,val_Recall,val_F1,threshold,calibration_utility,tp,fp,fn,tn,train_seconds,latency_ms_per_1k_rows,model_size_mb,train_peak_rss_gib,run_id
+xgboost,"single-node native (xgboost hist, 4 threads)",0.096927,0.795242,0.345264,0.06602,0.574357,0.118428,0.4,0.345757,1205,17047,893,95653,92.89,8.5,0.088,1.343,49a5ee91e7374696a3c159c4f2aab189
+catboost,"single-node native (CatBoost CPU, 4 threads)",0.091316,0.778677,0.330655,0.063824,0.561487,0.114619,0.375,0.332824,1178,17279,920,95421,65.09,8.504,1.06,1.798,e703db8b85f34c719b57361fb166d4d3
+random_forest,"single-node native (scikit-learn, 4 threads)",0.083721,0.771932,0.315388,0.078315,0.470448,0.134277,0.325,0.272849,987,11616,1111,101084,110.81,111.306,3.424,1.0,6cd80b4f8fdb4a348f973461382c7842
+lightgbm,"single-node native (LightGBM, 4 threads)",0.082186,0.772972,0.288924,0.068262,0.470448,0.119224,0.4,0.303366,987,13472,1111,99228,23.54,11.816,0.212,1.563,68522c161e59446d9e4c754fce1a354e
+logistic_regression,"single-node native (scikit-learn, lbfgs)",0.075783,0.73334,0.278164,0.061311,0.485224,0.108865,0.6,0.23442,1018,15586,1080,97114,64.51,8.157,0.014,1.831,719d1d43716940c18380201cd68bd06e
+decision_tree,single-node native (scikit-learn),0.060712,0.680575,0.273585,0.074845,0.413251,0.126736,0.7,0.211615,867,10717,1231,101983,56.65,2.402,0.008,0.962,7e4bf725f5ba4ee9986c08893042f0d4

@@ -1,0 +1,83 @@
+{
+  "cycle_id": "cycle0",
+  "policy": {
+    "primary_metric": "AUPRC",
+    "min_auprc": 0.05,
+    "min_utility": 0.0,
+    "max_latency_ms_per_1k_rows": 2000,
+    "threshold_grid": [
+      0.05,
+      0.95,
+      0.025
+    ],
+    "promotion_min_auprc_gain": 0.002,
+    "promotion_max_utility_drop": 0.01
+  },
+  "ranking": [
+    {
+      "algorithm": "xgboost",
+      "run_id": "49a5ee91e7374696a3c159c4f2aab189",
+      "eligible": true,
+      "reasons": [],
+      "val_AUPRC": 0.09692693402510524,
+      "val_Utility": 0.3452642792242382,
+      "latency_ms_per_1k_rows": 8.5
+    },
+    {
+      "algorithm": "catboost",
+      "run_id": "e703db8b85f34c719b57361fb166d4d3",
+      "eligible": true,
+      "reasons": [],
+      "val_AUPRC": 0.09131587897095199,
+      "val_Utility": 0.3306545101356654,
+      "latency_ms_per_1k_rows": 8.504
+    },
+    {
+      "algorithm": "random_forest",
+      "run_id": "6cd80b4f8fdb4a348f973461382c7842",
+      "eligible": true,
+      "reasons": [],
+      "val_AUPRC": 0.08372065360195997,
+      "val_Utility": 0.3153883510354993,
+      "latency_ms_per_1k_rows": 111.306
+    },
+    {
+      "algorithm": "lightgbm",
+      "run_id": "68522c161e59446d9e4c754fce1a354e",
+      "eligible": true,
+      "reasons": [],
+      "val_AUPRC": 0.08218608007210747,
+      "val_Utility": 0.2889243976564219,
+      "latency_ms_per_1k_rows": 11.816
+    },
+    {
+      "algorithm": "logistic_regression",
+      "run_id": "719d1d43716940c18380201cd68bd06e",
+      "eligible": true,
+      "reasons": [],
+      "val_AUPRC": 0.07578268172033051,
+      "val_Utility": 0.27816367453081453,
+      "latency_ms_per_1k_rows": 8.157
+    },
+    {
+      "algorithm": "decision_tree",
+      "run_id": "7e4bf725f5ba4ee9986c08893042f0d4",
+      "eligible": true,
+      "reasons": [],
+      "val_AUPRC": 0.060711828771401424,
+      "val_Utility": 0.2735846100824021,
+      "latency_ms_per_1k_rows": 2.402
+    }
+  ],
+  "decided_at": "2026-11-29T10:08:02.159911+00:00",
+  "outcome": "registered and set as champion",
+  "champion_algorithm": "xgboost",
+  "champion_run_id": "49a5ee91e7374696a3c159c4f2aab189",
+  "registered_version": "1",
+  "aliases": {
+    "champion": "1",
+    "previous_champion": "1",
+    "at": "2026-11-29T10:08:02.408523+00:00"
+  },
+  "reason": "highest promotion-cohort AUPRC among eligible candidates"
+}

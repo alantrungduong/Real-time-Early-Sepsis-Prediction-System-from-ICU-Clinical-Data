@@ -55,6 +55,18 @@ def git_commit() -> str:
         return "unknown"
 
 
+def ensure_utf8_stdio() -> None:
+    """MLflow prints emoji at run end; on Windows a redirected stdout defaults to
+    cp1252 and that print raises UnicodeEncodeError, failing the run."""
+    import sys
+
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:  # noqa: BLE001 - not a reconfigurable text stream
+            pass
+
+
 def write_json(path: Path, payload: Any) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")

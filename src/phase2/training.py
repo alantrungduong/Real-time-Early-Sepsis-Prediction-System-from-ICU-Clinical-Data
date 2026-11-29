@@ -62,7 +62,15 @@ def train_cycle(snapshot_id: str, cycle_id: str, model_names: list[str] | None =
     model_names = list(model_names or cfg["training"]["models"])
 
     mlflow.set_tracking_uri(tracking_uri())
-    experiment = mlflow.set_experiment(cfg["mlflow"]["experiment"])
+    import os
+
+    from src.phase2.config import ensure_utf8_stdio
+
+    ensure_utf8_stdio()
+    # Fail fast instead of hanging on exponential back-off if the server rejects uploads.
+    os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "2")
+    os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "60")
+    experiment = mlflow.set_experiment(os.environ.get("SEPSIS_MLFLOW_EXPERIMENT", cfg["mlflow"]["experiment"]))
 
     print(f"[{cycle_id}] loading snapshot {snapshot_id}", flush=True)
     train = snapshots.load_training_part(snapshot_id)

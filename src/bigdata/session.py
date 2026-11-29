@@ -70,6 +70,30 @@ def ensure_windows_shim() -> Path:
     return SHIM_JAR
 
 
+#: Jars a package needs on a local Windows driver (artifact-name prefixes).
+_PACKAGE_JARS = {
+    "spark-sql-kafka-0-10": ["org.apache.spark_spark-sql-kafka-0-10", "org.apache.spark_spark-token-provider-kafka-0-10",
+                             "org.apache.kafka_kafka-clients", "org.apache.commons_commons-pool2"],
+}
+
+
+def _resolved_package_jars(packages: str) -> list[str]:
+    """Locate already-resolved Ivy jars for ``packages`` (resolve once with any Spark run)."""
+    caches = sorted(Path.home().glob(".ivy2*/jars"), reverse=True)
+    found = []
+    for package in packages.split(","):
+        prefixes = next((v for k, v in _PACKAGE_JARS.items() if k in package), None)
+        if prefixes is None:
+            raise RuntimeError(f"No local-Windows jar mapping for package {package}")
+        for prefix in prefixes:
+            match = next((j for cache in caches for j in sorted(cache.glob(f"{prefix}*.jar"))), None)
+            if match is None:
+                raise RuntimeError(f"{prefix}*.jar not in the Ivy cache; resolve {package} once on a Linux/Docker run "
+                                   "or with `spark-submit --packages` first")
+            found.append(match.as_posix())
+    return found
+
+
 def get_spark(
     app_name: str = "sepsis-bigdata",
     *,
@@ -107,11 +131,19 @@ def get_spark(
         conf["spark.local.dir"] = LOCAL_SCRATCH.as_posix()
         conf["spark.driver.memory"] = driver_memory or os.environ.get("SPARK_DRIVER_MEMORY", "4g")
         if is_windows():
-            jar = ensure_windows_shim().as_posix()
+            jars = [ensure_windows_shim().as_posix()]
+            # spark.jars.packages makes SparkContext.addJar copy jars through
+            # Hadoop's FileUtil, which needs winutils.exe. In local mode the
+            # executors ARE the driver JVM, so the resolved jars only need to be
+            # on the driver class path.
+            packages = (extra_conf or {}).get("spark.jars.packages")
+            if packages:
+                jars += _resolved_package_jars(packages)
+                extra_conf = {k: v for k, v in extra_conf.items() if k != "spark.jars.packages"}
             # Must reach the JVM command line: a classpath set through
             # SparkSession.config() arrives after the JVM has already started.
             if "--driver-class-path" not in os.environ.get("PYSPARK_SUBMIT_ARGS", ""):
-                os.environ["PYSPARK_SUBMIT_ARGS"] = f'--driver-class-path "{jar}" pyspark-shell'
+                os.environ["PYSPARK_SUBMIT_ARGS"] = f'--driver-class-path "{";".join(jars)}" pyspark-shell'
             conf["spark.hadoop.fs.file.impl"] = SHIM_CLASS
             conf["spark.hadoop.fs.file.impl.disable.cache"] = "true"
     else:
@@ -127,6 +159,10 @@ def get_spark(
         executor_memory = os.environ.get("SPARK_EXECUTOR_MEMORY")
         if executor_memory:
             conf["spark.executor.memory"] = executor_memory
+        # Resource-scaling experiments: cap total cores / cores per executor.
+        for env, key in (("SPARK_CORES_MAX", "spark.cores.max"), ("SPARK_EXECUTOR_CORES", "spark.executor.cores")):
+            if os.environ.get(env):
+                conf[key] = os.environ[env]
         # Replication is decided by the writing client, and Spark's Hadoop client
         # never sees the cluster's hdfs-site.xml (it would default to 3).
         replication = os.environ.get("HDFS_REPLICATION")

@@ -73,6 +73,9 @@ def register(result: dict[str, Any], description: str) -> str:
         client.get_registered_model(name)
     except Exception:  # noqa: BLE001
         client.create_registered_model(name, description="Phase 2 sepsis early-warning model (415-feature contract)")
+    existing = client.search_model_versions(f"name='{name}' and run_id='{result['run_id']}'")
+    if existing:  # idempotent: one registered version per training run
+        return str(existing[0].version)
     version = mlflow.register_model(f"runs:/{result['run_id']}/model", name).version
     tags = {"algorithm": result["algorithm"], "cycle_id": result["cycle_id"], "snapshot_id": result["snapshot_id"],
             "threshold": str(result["threshold"]), "val_AUPRC": f"{result['validation']['AUPRC']:.6f}",

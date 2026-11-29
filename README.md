@@ -140,14 +140,18 @@ Tài liệu: [báo cáo cuối kỳ](docs/BIGDATA_FINAL_REPORT.md) ·
 <details>
 <summary><strong>Cấu trúc project</strong></summary>
 
-- **`original/`** — mã nguồn **inference gốc của chính tác giả** (team Sepsyd), tải từ repo chính thức `physionetchallenges/2019ChallengeEntries`. Gồm `get_sepsis_score.py` (thuật toán inference), model XGBoost đã train sẵn (`f120d4e02n8010val434.pickle.dat`), `driver.py`, paper gốc kèm theo. Lưu ý: đây **chỉ có code inference, không có code training** — tác giả không công khai phần này.
-- **`app/`** — Streamlit UI upload + dự đoán sepsis (MVP).
-- **`src/inference/`** — Module inference: validator, model loader, pipeline sepsyd, prediction log.
-- **`artifacts/`** — Model v1 + `current_model.json` manifest.
-- **`reproduce/reproduce_sepsis_baseline.ipynb`** — nơi đang thực hiện việc **reproduce lại baseline** theo mô tả thuật toán trong paper (preprocessing, feature engineering, train XGBoost, đánh giá bằng utility score chính thức của Challenge).
-- **`reproduce/PublishedPaperCinC2019-423.pdf`** — bản paper gốc.
-- **`DATASET_OVERVIEW.md`** — tài liệu mô tả dataset PhysioNet Challenge 2019.
-- **`requirements.txt`** — dependency cho reproduce + app (numpy, pandas, scikit-learn, xgboost, streamlit, pytest).
+- **`vendor/sepsyd_original/`** — mã nguồn **inference gốc của team Sepsyd**, tải từ repo chính thức `physionetchallenges/2019ChallengeEntries` (`get_sepsis_score.py`, `driver.py`, paper). Chỉ có code inference, không có code training. File pickle gốc không được commit.
+- **`app/`** — Streamlit: *Patient prediction*, *Unit watchlist* (Sepsyd v1), *Model monitoring*, *Real-time pipeline* (streaming), *Model management* (Phase 2).
+- **`src/inference/`** — inference đơn bệnh nhân cho app (validator, loader, pipeline sepsyd/team_v1).
+- **`src/pipelines/`** — pipeline Pandas tham chiếu (đã đóng băng) + khung retraining Airflow cũ.
+- **`src/bigdata/`** — Phase 1: PySpark Bronze/Silver/Gold, đặc trưng window, suy luận phân tán, Structured Streaming.
+- **`src/phase2/`** — Phase 2: split mô phỏng, snapshot từ HDFS Gold, 6 thuật toán, MLflow registry, nhãn trễ, retraining.
+- **`scripts/bigdata/`, `scripts/phase2/`** — các job chạy được (batch, streaming, producer, train, retrain, rollback).
+- **`dags/`** — Airflow DAG: `sepsis_retraining` (cũ) và `sepsis_phase2_retraining`.
+- **`docker/compose.yaml`** — HDFS + Spark standalone + Kafka.
+- **`artifacts/`** — `models/v1` (Sepsyd), `models/reference_baseline_v1` (Phase 1), `current_model.json`.
+- **`notebooks/reproduction/`** — notebook reproduce baseline + paper `PublishedPaperCinC2019-423.pdf`.
+- **`docs/`** — báo cáo, kiến trúc, runbook, demo (`FINAL_*` cho Phase 2); **`reports/`** — số liệu đo đạc tổng hợp.
 
 </details>
 

@@ -70,7 +70,11 @@ def fit_model(name: str, X: np.ndarray, y: np.ndarray, X_eval: np.ndarray, y_eva
         cap = float(params.pop("max_scale_pos_weight"))
         rounds = int(params.pop("early_stopping_rounds"))
         params["scale_pos_weight"] = _pos_weight(y, cap)
-        model = lgb.LGBMClassifier(objective="binary", n_jobs=threads, random_state=42, verbose=-1, **params)
+        # metric= replaces the default binary_logloss. Without it, early stopping
+        # also watched logloss, which rises from round 1 under scale_pos_weight=40,
+        # and stopped training after ONE tree (observed: best_iteration == 1).
+        model = lgb.LGBMClassifier(objective="binary", metric="average_precision", n_jobs=threads,
+                                   random_state=42, verbose=-1, **params)
         model.fit(X, y, eval_set=[(X_eval, y_eval)], eval_metric="average_precision",
                   callbacks=[lgb.early_stopping(rounds, verbose=False)])
         info["best_iteration"] = int(model.best_iteration_ or params["n_estimators"])
@@ -80,12 +84,14 @@ def fit_model(name: str, X: np.ndarray, y: np.ndarray, X_eval: np.ndarray, y_eva
 
         cap = float(params.pop("max_scale_pos_weight"))
         rounds = int(params.pop("early_stopping_rounds"))
+        params["scale_pos_weight"] = _pos_weight(y, cap)
         model = CatBoostClassifier(loss_function="Logloss", eval_metric="PRAUC", thread_count=threads,
                                    random_seed=42, verbose=False, allow_writing_files=False,
-                                   scale_pos_weight=_pos_weight(y, cap), od_type="Iter", od_wait=rounds, **params)
+                                   od_type="Iter", od_wait=rounds, **params)
         model.fit(X, y, eval_set=(X_eval, y_eval), use_best_model=True)
         info["best_iteration"] = int(model.get_best_iteration() or 0)
-        model.set_params(thread_count=1)
+        # CatBoost forbids set_params after fit; its prediction thread count is
+        # left at the library default (documented in FINAL_LIMITATIONS.md).
     else:
         raise ValueError(f"Unknown model {name!r}")
     info["scale_pos_weight"] = params.get("scale_pos_weight")

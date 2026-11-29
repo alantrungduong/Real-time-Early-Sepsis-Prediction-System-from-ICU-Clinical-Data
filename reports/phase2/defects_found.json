@@ -1,0 +1,42 @@
+{
+  "defects": [
+    {
+      "id": "lightgbm-early-stop",
+      "found": "cycle0 comparison review",
+      "symptom": "LightGBM AUPRC 0.0625, best_iteration=1",
+      "root_cause": "LGBMClassifier computes default binary_logloss alongside eval_metric; early stopping watched it; it rises from round 1 under scale_pos_weight=40",
+      "fix": "metric=average_precision in src/phase2/models.py",
+      "invalid_run_id": "ad6b91f3b21445619595c89f605fe95f",
+      "invalid_run_metrics": {
+        "AUPRC": 0.06245689741126306,
+        "AUROC": 0.6869329453918593,
+        "Utility": 0.2711423379390299
+      },
+      "action": "run tagged invalid and soft-deleted in MLflow; LightGBM retrained on the same snapshot; selection re-run on the corrected candidate set (hold-out not yet evaluated)"
+    },
+    {
+      "id": "mlflow-windows-artifact-uri",
+      "symptom": "training appeared hung; HTTP 500 on artifact upload with endless client retries",
+      "root_cause": "bare Windows path D:/... passed as --artifacts-destination is parsed as URI scheme d:",
+      "fix": "scripts/phase2/start_mlflow.py builds file:/// URIs; client retries capped (MLFLOW_HTTP_REQUEST_MAX_RETRIES=2)"
+    },
+    {
+      "id": "mlflow-emoji-cp1252",
+      "symptom": "UnicodeEncodeError at mlflow end_run when stdout redirected on Windows",
+      "root_cause": "cp1252 stdout cannot encode emoji printed by MLflow",
+      "fix": "ensure_utf8_stdio() in the training path"
+    },
+    {
+      "id": "spark-packages-winutils",
+      "symptom": "SparkContext init fails with spark.jars.packages on local Windows",
+      "root_cause": "addJar copies through Hadoop FileUtil which needs winutils.exe",
+      "fix": "resolved Ivy jars put on --driver-class-path in local Windows mode (src/bigdata/session.py)"
+    },
+    {
+      "id": "catboost-set-params",
+      "symptom": "CatBoostError after fit",
+      "root_cause": "set_params forbidden on fitted CatBoost model",
+      "fix": "removed post-fit set_params"
+    }
+  ]
+}
