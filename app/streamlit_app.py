@@ -104,6 +104,18 @@ pages = {
             icon=":material/monitoring:",
         ),
     ],
+    "Big Data pipeline": [
+        st.Page(
+            "pages/4_realtime_pipeline.py",
+            title="Real-time pipeline",
+            icon=":material/stream:",
+        ),
+        st.Page(
+            "pages/5_model_management.py",
+            title="Model management",
+            icon=":material/model_training:",
+        ),
+    ],
 }
 
 pg = st.navigation(pages)

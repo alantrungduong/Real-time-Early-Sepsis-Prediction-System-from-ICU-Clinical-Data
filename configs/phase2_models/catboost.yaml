@@ -1,0 +1,10 @@
+model_type: catboost
+framework: catboost
+execution_mode: single-node native (CatBoost CPU, 4 threads)
+parameters:
+  iterations: 600
+  depth: 6
+  learning_rate: 0.08
+  l2_leaf_reg: 3.0
+  early_stopping_rounds: 40
+  max_scale_pos_weight: 40

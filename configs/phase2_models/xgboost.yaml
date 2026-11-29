@@ -1,0 +1,13 @@
+model_type: xgboost
+framework: xgboost
+execution_mode: single-node native (xgboost hist, 4 threads)
+parameters:
+  n_estimators: 600
+  max_depth: 4
+  learning_rate: 0.05
+  subsample: 0.8
+  colsample_bytree: 0.6
+  min_child_weight: 5
+  tree_method: hist
+  early_stopping_rounds: 40     # monitored on the calibration cohort (AUCPR)
+  max_scale_pos_weight: 40      # same cap as the Phase 1 weighted objective

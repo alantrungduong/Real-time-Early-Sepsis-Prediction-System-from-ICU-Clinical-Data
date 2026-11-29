@@ -1,0 +1,7 @@
+model_type: decision_tree
+framework: sklearn
+execution_mode: single-node native (scikit-learn)
+parameters:
+  max_depth: 8
+  min_samples_leaf: 200
+  class_weight: balanced

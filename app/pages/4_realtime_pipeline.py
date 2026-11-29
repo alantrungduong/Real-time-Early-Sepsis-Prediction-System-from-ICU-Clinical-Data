@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.bigdata import serving
+from src.phase2 import model_catalog
 
 st.title(":material/stream: Real-time pipeline")
 st.warning(
@@ -23,9 +24,31 @@ st.warning(
 )
 st.caption(
     "Kafka → Spark Structured Streaming (per-patient state) → Bronze / Silver / Gold → "
-    "frozen `reference_baseline_v1` model → alerts. This page reads the serving copy the "
+    "served model → alerts. This page reads the serving copy the "
     f"streaming job writes to `{serving.serving_root()}`."
 )
+
+with st.container(border=True):
+    st.markdown("**Models**")
+    deployed = model_catalog.deployed()
+    aliases = model_catalog.registry_aliases()
+    ref = model_catalog.reference_baseline()
+    with st.container(horizontal=True):
+        if deployed:
+            st.metric("Deployed (streaming)", f"{deployed['algorithm']} v{deployed['registered_version']}",
+                      f"threshold {deployed['threshold']:.3f}", delta_color="off", border=True)
+        else:
+            st.metric("Deployed (streaming)", "none yet", "run the Phase 2 streaming job", delta_color="off",
+                      border=True)
+        if "error" in aliases:
+            st.metric("MLflow champion", "registry offline", delta_color="off", border=True)
+        else:
+            st.metric("MLflow champion", f"v{aliases.get('champion', '—')}",
+                      f"previous v{aliases.get('previous_champion', '—')}", delta_color="off", border=True)
+        st.metric("Phase 1 reference", ref["version"], f"threshold {ref['threshold']}", delta_color="off", border=True)
+    st.caption("The deployed version is the one the streaming job loaded and validated; the MLflow champion "
+               "alias can move ahead of it until the job is restarted. Sepsyd v1 (Patient prediction page) "
+               "is a separate, third-party model.")
 
 auto = st.toggle("Auto-refresh every 5 s", value=True)
 
@@ -102,7 +125,8 @@ def live_view() -> None:
         patients = serving.latest_per_patient(scores)["patient_id"].tolist()
         chosen = st.selectbox("Patient", patients, index=0)
         timeline = scores[scores["patient_id"] == chosen].sort_values("ICULOS")
-        threshold = 0.45
+        served_by = str(timeline["model_version"].iloc[-1]) if "model_version" in timeline and len(timeline) else None
+        threshold, threshold_source = model_catalog.threshold_for(served_by)
         base = alt.Chart(timeline).encode(x=alt.X("ICULOS:Q", title="ICU hour (ICULOS)"))
         risk = base.mark_line(point=True).encode(
             y=alt.Y("risk_score:Q", title="Risk score", scale=alt.Scale(domain=[0, 1])),
@@ -110,8 +134,9 @@ def live_view() -> None:
         )
         rule = alt.Chart(pd.DataFrame({"y": [threshold]})).mark_rule(strokeDash=[4, 4]).encode(y="y:Q")
         st.altair_chart((risk + rule).properties(height=260), width="stretch")
-        st.caption(f"Dashed line: frozen decision threshold ({threshold}). SepsisLabel is ground truth "
-                   "for evaluation only; it is never a model input.")
+        st.caption(f"Dashed line: decision threshold {threshold:.3f} of {threshold_source} "
+                   f"(scores served by `{served_by}`). Labels never travel on the vitals stream; "
+                   "they arrive later on `icu.outcomes` for retraining only.")
 
 
 live_view()

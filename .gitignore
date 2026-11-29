@@ -111,3 +111,12 @@ logs/*.log
 data/lake_demo/
 data/stream_input/
 data/**/*.jsonl
+
+# Phase 2: patient-level splits/snapshots/outcome ledger, model bundles,
+# deployment state and the MLflow store are local-only. Aggregate results live
+# in reports/phase2/ and ARE committed.
+data/phase2/
+artifacts/phase2/
+mlops/mlflow/mlflow.db
+mlops/mlflow/artifacts/
+mlops/mlflow/*.log

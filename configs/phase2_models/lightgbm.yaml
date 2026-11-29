@@ -1,0 +1,15 @@
+model_type: lightgbm
+framework: lightgbm
+execution_mode: single-node native (LightGBM, 4 threads)
+parameters:
+  n_estimators: 600
+  num_leaves: 31
+  max_depth: 6
+  learning_rate: 0.05
+  subsample: 0.8
+  subsample_freq: 1
+  colsample_bytree: 0.6
+  min_child_samples: 50
+  reg_lambda: 1.0
+  early_stopping_rounds: 40
+  max_scale_pos_weight: 40

@@ -66,6 +66,45 @@ def _drain(query, max_wait_seconds: float = 300.0) -> bool:
     return False
 
 
+def _resolve_phase2_model(model_uri: str):
+    """Pin ``models:/<name>@<alias>`` (or a bundle directory) to ONE concrete version.
+
+    Returns (model-like object, zipped bundle bytes, deployment record). The
+    bundle is validated (feature contract, threshold) and smoke-tested before
+    anything is broadcast.
+    """
+    import hashlib
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from src.phase2 import registry
+    from src.phase2.serving import SepsisModel
+
+    if model_uri.startswith("models:/"):
+        ref = model_uri.split("/", 2)[2] if model_uri.count("/") >= 2 else model_uri[len("models:/"):]
+        ref = ref.split("@", 1)[1] if "@" in ref else ref.split("/")[-1]
+        bundle_dir, info = registry.download_bundle(ref)
+        version, run_id = info["version"], info["run_id"]
+    else:
+        bundle_dir, version, run_id = Path(model_uri), "local", None
+    probe = SepsisModel.from_dir(bundle_dir)
+    label = f"{probe.algorithm}-v{version}"
+    served = SepsisModel.from_dir(bundle_dir, version=label)
+    smoke = served.predict_proba(np.zeros((4, len(served.feature_names)), dtype=np.float32))
+    if smoke.shape != (4,):
+        raise RuntimeError("Smoke test failed: unexpected probability shape")
+    payload = SepsisModel.dir_to_bytes(bundle_dir)
+    model = SimpleNamespace(fitted=served.fitted, config=served.feature_config, threshold=served.threshold,
+                            name=label, model_sha256=hashlib.sha256(payload).hexdigest())
+    deployment = {"registered_model": registry.model_name(), "model_uri": model_uri,
+                  "registered_version": str(version), "run_id": run_id, "algorithm": served.algorithm,
+                  "threshold": served.threshold, "model_version_label": label,
+                  "bundle_sha256": model.model_sha256, "smoke_test": "passed"}
+    print(f"  pinned {model_uri} -> {label} (threshold {served.threshold})", flush=True)
+    return model, payload, deployment
+
+
 def run(args: argparse.Namespace) -> dict:
     root = args.lake_root or lake_root()
     serving = args.serving_dir or _serving_default(root)
@@ -93,8 +132,14 @@ def run(args: argparse.Namespace) -> dict:
     spark = get_spark(f"sepsis-stream-{args.label}", master=args.master, ui=True,
                       shuffle_partitions=args.partitions, extra_conf=extra)
 
-    model = inference.load_frozen_model(args.model_dir)
-    model_bytes = spark.sparkContext.broadcast(model.model_bytes)
+    kind, deployment = "xgboost_booster", None
+    if args.model_uri:
+        model, payload, deployment = _resolve_phase2_model(args.model_uri)
+        kind = "bundle"
+        model_bytes = spark.sparkContext.broadcast(payload)
+    else:
+        model = inference.load_frozen_model(args.model_dir)
+        model_bytes = spark.sparkContext.broadcast(model.model_bytes)
 
     if args.source == "kafka":
         raw = (
@@ -167,11 +212,18 @@ def run(args: argparse.Namespace) -> dict:
         .option("checkpointLocation", f"{checkpoints}/bronze").queryName("bronze_events")
     ).start()
     timeout = None if args.available_now else (args.timeout_minutes or None)
-    scored = streaming.build_scoring_stream(events, model, model_bytes, timeout)
+    scored = streaming.build_scoring_stream(events, model, model_bytes, timeout, kind)
     scoring_query = trigger(
         scored.writeStream.foreachBatch(sink).option("checkpointLocation", f"{checkpoints}/scoring")
         .queryName("patient_scoring")
     ).start()
+    if deployment:
+        # Only now is the version "deployed": loaded, validated, smoke-tested, queries running.
+        from src.phase2.config import DEPLOYED_MODEL_FILE, write_json
+
+        deployment.update({"deployed_at": datetime.now(timezone.utc).isoformat(), "streaming_label": args.label,
+                           "source": args.source})
+        write_json(DEPLOYED_MODEL_FILE, deployment)
 
     print(f"\nStreaming '{args.label}' source={args.source} master={spark.sparkContext.master}\n"
           f"  lake={root}\n  serving={serving}\n  checkpoints={checkpoints}\n", flush=True)
@@ -239,6 +291,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--serving-dir", default=None)
     parser.add_argument("--checkpoint-dir", default=None)
     parser.add_argument("--model-dir", default=str(DEFAULT_MODEL))
+    parser.add_argument("--model-uri", default=None,
+                        help="Phase 2: models:/sepsis_prediction_model@champion (pinned at start) or a bundle dir")
     parser.add_argument("--master", default=None)
     parser.add_argument("--partitions", type=int, default=8, help="State partitions")
     parser.add_argument("--trigger-seconds", type=int, default=5)

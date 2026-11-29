@@ -1,0 +1,189 @@
+{
+  "generated_at": "2026-11-29T09:25:02.851779+00:00",
+  "lake_root": "hdfs://namenode:8020/sepsis",
+  "silver": "hdfs://namenode:8020/sepsis/silver/patient_hours",
+  "gold": "hdfs://namenode:8020/sepsis/gold/features_p2",
+  "spark_master": "spark://spark-master:7077",
+  "split_version": "phase2_sim_v1",
+  "split_sha256": "bc3ca3fd0d7c593b49b6ad88791307b484b895a2806e21727134d1ab6bcd035d",
+  "git_commit": "unknown",
+  "preprocessor": {
+    "preprocessing_version": "p2_preproc_v1",
+    "fit_cohort": "train",
+    "fit_patients": 4000,
+    "fit_rows": 155545,
+    "fit_patient_ids_sha256": "f0fb87ba01390184659601273c11fff09fc428e21bade6dd4278cee8a4e915dc",
+    "log_columns": [
+      "O2Sat",
+      "MAP",
+      "DBP",
+      "Resp",
+      "FiO2",
+      "PaCO2",
+      "SaO2",
+      "AST",
+      "BUN",
+      "Alkalinephos",
+      "Calcium",
+      "Creatinine",
+      "Bilirubin_direct",
+      "Glucose",
+      "Lactate",
+      "Magnesium",
+      "Phosphate",
+      "Potassium",
+      "Bilirubin_total",
+      "TroponinI",
+      "PTT",
+      "WBC",
+      "Fibrinogen",
+      "Platelets",
+      "HospAdmTime",
+      "ICULOS",
+      "HR_moving_var_w6",
+      "HR_moving_slope_w6",
+      "O2Sat_moving_mean_w6",
+      "O2Sat_moving_var_w6",
+      "O2Sat_moving_slope_w6",
+      "Temp_moving_var_w6",
+      "Temp_moving_slope_w6",
+      "SBP_moving_var_w6",
+      "Resp_moving_mean_w6",
+      "Resp_moving_var_w6",
+      "Resp_moving_slope_w6",
+      "NEWS_resp",
+      "NEWS_o2sat",
+      "NEWS_sbp",
+      "NEWS_hr",
+      "NEWS_temp",
+      "NEWS",
+      "O2Sat_expanding_mean",
+      "O2Sat_expanding_min",
+      "O2Sat_expanding_max",
+      "Temp_expanding_min",
+      "Resp_expanding_mean",
+      "Resp_expanding_max",
+      "EtCO2_mask"
+    ],
+    "n_feature_columns": 83,
+    "same_feature_contract_as_phase1": true
+  },
+  "gold_rows_by_cohort": {
+    "holdout": 313783,
+    "train": 699185,
+    "replay_w2": 154426,
+    "calibration": 115652,
+    "promotion": 114798,
+    "replay_w1": 154366
+  },
+  "snapshot": {
+    "snapshot_id": "cycle0",
+    "created_at": "2026-11-29T09:38:45.539659+00:00",
+    "source_gold_path": "hdfs://namenode:8020/sepsis/gold/features_p2",
+    "source_is_hdfs": true,
+    "dataset_version": "physionet2019_v1.0.0",
+    "split_version": "phase2_sim_v1",
+    "split_sha256": "bc3ca3fd0d7c593b49b6ad88791307b484b895a2806e21727134d1ab6bcd035d",
+    "preprocessing_version": "p2_preproc_v1",
+    "feature_schema_sha256": "9a52ce78146297d0f575bc0aa171209e621a6e8ecf856b762cd3f5dec18828c2",
+    "n_features": 415,
+    "train_subsample_patients": 5000,
+    "train_patient_ids_sha256": "8d455066241247bdbb6169b9e90a06edd82f22d968b1a98f9a54629fa531129b",
+    "parts": {
+      "train": {
+        "rows": 193972,
+        "patients": 5000,
+        "positive_rows": 3657,
+        "has_labels": true
+      },
+      "calibration": {
+        "rows": 115652,
+        "patients": 3027,
+        "positive_rows": 2099,
+        "has_labels": true
+      },
+      "promotion": {
+        "rows": 114798,
+        "patients": 3026,
+        "positive_rows": 2098,
+        "has_labels": true
+      },
+      "holdout": {
+        "rows": 313783,
+        "patients": 8067,
+        "positive_rows": 5584,
+        "has_labels": true
+      },
+      "replay_pool": {
+        "rows": 308792,
+        "patients": 8064,
+        "has_labels": false
+      }
+    },
+    "git_commit": "unknown"
+  },
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261129092443-0000",
+    "default_parallelism": 4,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.8:39561",
+        "cores": 2,
+        "completed_tasks": 66,
+        "failed_tasks": 0,
+        "task_time_ms": 939238,
+        "is_active": true
+      },
+      {
+        "id": "1",
+        "host_port": "172.19.0.2:41421",
+        "cores": 2,
+        "completed_tasks": 61,
+        "failed_tasks": 0,
+        "task_time_ms": 936691,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "172.19.0.5:37895",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 849173,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 2,
+    "worker_tasks": 127,
+    "driver_tasks": 0
+  },
+  "stages": [
+    {
+      "stage": "fit_preprocessor_train_only",
+      "rows": 155545,
+      "seconds": 211.856,
+      "peak_tree_rss_gib": 1.276,
+      "host_cpu_seconds": 761.8,
+      "rows_per_sec": 734.2
+    },
+    {
+      "stage": "gold_features_p2",
+      "rows": 1552210,
+      "seconds": 398.818,
+      "peak_tree_rss_gib": 1.051,
+      "host_cpu_seconds": 2420.9,
+      "rows_per_sec": 3892.0
+    },
+    {
+      "stage": "export_snapshots",
+      "rows": 1046997,
+      "seconds": 125.347,
+      "peak_tree_rss_gib": 0.855,
+      "host_cpu_seconds": 563.0,
+      "rows_per_sec": 8352.8
+    }
+  ],
+  "total_seconds": 763.229
+}

@@ -1,0 +1,55 @@
+# Phase 2 — Big Data + MLOps configuration.
+#
+# Every number here is a design decision fixed BEFORE any Phase 2 model was
+# trained or compared. Changing one after seeing results invalidates the
+# comparison in reports/phase2/.
+
+dataset_version: physionet2019_v1.0.0
+seed: 20261129
+
+split:
+  version: phase2_sim_v1
+  # holdout_v1 (8,067 patients, 20%) is inherited unchanged and never touched.
+  # The 32,269 development patients are re-partitioned, stratified by
+  # (source, ever_septic):
+  fractions_of_development:      # of the 32,269 development patients
+    train: 0.5625                # ~45% of the corpus
+    calibration: 0.0938          # ~7.5%: threshold selection only
+    promotion: 0.0938            # ~7.5%: champion selection / promotion only
+    replay: 0.2499               # ~20%: streamed later; labels arrive delayed
+  replay_waves: 2                # replay cohort is released in two waves
+
+preprocessing:
+  # Phase 2 refits the imputation medians, log-column choice, means and stds
+  # on Phase 2 TRAIN patients only (the Phase 1 preprocessor saw calibration,
+  # promotion and replay patients). A deterministic subsample keeps the Pandas
+  # fit inside this machine's memory.
+  fit_subsample_patients: 4000
+  version: p2_preproc_v1
+
+training:
+  # Reduced, deterministic, patient-level training cohort shared by ALL six
+  # algorithms (memory budget of the host; see docs/FINAL_LIMITATIONS.md).
+  train_subsample_patients: 5000
+  max_threads: 4
+  models: [logistic_regression, decision_tree, random_forest, xgboost, lightgbm, catboost]
+
+selection:
+  # Policy defined before comparing results.
+  primary_metric: AUPRC            # sklearn average_precision_score on promotion cohort
+  min_auprc: 0.05                  # eligibility floor (prevalence-level models rejected)
+  min_utility: 0.0                 # must beat "never alert"
+  max_latency_ms_per_1k_rows: 2000 # serving budget for one micro-batch
+  threshold_grid: [0.05, 0.95, 0.025]  # start, stop, step; chosen on calibration cohort by Utility
+  # Champion–challenger promotion (retraining cycles):
+  promotion_min_auprc_gain: 0.002  # challenger must beat champion by this much ...
+  promotion_max_utility_drop: 0.01 # ... without losing more Utility than this
+
+mlflow:
+  tracking_uri: http://127.0.0.1:5000
+  experiment: sepsis_multimodel_training
+  registered_model: sepsis_prediction_model
+
+retraining:
+  min_new_patients: 200            # skip a cycle with fewer newly labelled patients
+  label_delay_hours: 6             # outcome released this many simulated hours after discharge

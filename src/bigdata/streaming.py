@@ -57,6 +57,8 @@ def event_schema():
         StructField(label_column(), IntegerType(), True),
         StructField("event_id", StringType(), True),
         StructField("produced_at", StringType(), True),
+        # Phase 2 replay: SIMULATED clinical time (no real calendar exists in the corpus).
+        StructField("sim_event_time", StringType(), True),
     ]
     return StructType(fields)
 
@@ -114,12 +116,31 @@ class PatientState:
 
 
 class Scorer:
-    """Frozen model + preprocessor, scoring one patient's history at a time."""
+    """Frozen model + preprocessor, scoring one patient's history at a time.
 
-    def __init__(self, model_bytes: bytes, fitted_dict: dict, config: dict, threshold: float, version: str):
-        import xgboost as xgb
+    ``kind="xgboost_booster"``: Phase 1 path (raw booster JSON bytes).
+    ``kind="bundle"``: Phase 2 path — ``model_bytes`` is a zipped serving bundle
+    (any of the six algorithms) read through :class:`src.phase2.serving.SepsisModel`;
+    its own preprocessor and threshold are used, the arguments are ignored.
+    """
 
+    def __init__(self, model_bytes: bytes, fitted_dict: dict, config: dict, threshold: float, version: str,
+                 kind: str = "xgboost_booster"):
+        from src.bigdata.features import lookback_feature_names
         from src.pipelines.processing.preprocessor import FittedPreprocessor
+
+        self.kind = kind
+        self.version = version
+        if kind == "bundle":
+            from src.phase2.serving import SepsisModel
+
+            self.model = SepsisModel.from_bytes(model_bytes, version)
+            self.fitted = self.model.fitted
+            self.config = self.model.feature_config
+            self.threshold = float(self.model.threshold)
+            self.feature_names = list(self.model.feature_names)
+            return
+        import xgboost as xgb
 
         self.booster = xgb.Booster()
         self.booster.load_model(bytearray(model_bytes))
@@ -127,20 +148,20 @@ class Scorer:
         self.fitted = FittedPreprocessor.from_dict(fitted_dict)
         self.config = config
         self.threshold = float(threshold)
-        self.version = version
-        from src.bigdata.features import lookback_feature_names
-
         self.feature_names = lookback_feature_names(
             self.fitted.feature_columns, int(config["features"]["lookback_hours"])
         )
 
     def probabilities(self, history: pd.DataFrame) -> np.ndarray:
-        import xgboost as xgb
-
         from src.bigdata.patient_features import patient_feature_matrix
-        from src.shared.math import sigmoid
 
         matrix = patient_feature_matrix(history, self.fitted, self.config)
+        if self.kind == "bundle":
+            return self.model.predict_proba(matrix)
+        import xgboost as xgb
+
+        from src.shared.math import sigmoid
+
         margins = self.booster.predict(xgb.DMatrix(matrix, feature_names=self.feature_names), output_margin=True)
         return sigmoid(margins)
 
@@ -232,8 +253,13 @@ _SCORER_CACHE: dict[str, Scorer] = {}
 
 
 def make_state_function(model_bytes_broadcast, fitted_dict: dict, config: dict, threshold: float,
-                        version: str, timeout_ms: int | None):
-    """Build the ``applyInPandasWithState`` function (runs on the executors)."""
+                        version: str, timeout_ms: int | None, kind: str = "xgboost_booster"):
+    """Build the ``applyInPandasWithState`` function (runs on the executors).
+
+    The model is pinned when the query starts: one concrete version is
+    broadcast, cached per Python worker by its version label, and never
+    re-resolved during a micro-batch.
+    """
 
     def update(key, frames, group_state):
         if group_state.hasTimedOut:
@@ -242,7 +268,7 @@ def make_state_function(model_bytes_broadcast, fitted_dict: dict, config: dict, 
         scorer = _SCORER_CACHE.get(version)
         if scorer is None:
             scorer = _SCORER_CACHE[version] = Scorer(
-                model_bytes_broadcast.value, fitted_dict, config, threshold, version
+                model_bytes_broadcast.value, fitted_dict, config, threshold, version, kind
             )
         state = PatientState.from_row(group_state.get) if group_state.exists else PatientState()
         events = pd.concat(list(frames), ignore_index=True)
@@ -267,7 +293,8 @@ def parse_events(raw):
         F.from_json(value, event_schema()).alias("event"),
         *[F.col(c) for c in ("partition", "offset", "timestamp") if c in raw.columns],
     )
-    columns = [F.col(f"event.{c}").alias(c) for c in [PATIENT_KEY, *clinical_columns(), label_column(), "event_id"]]
+    columns = [F.col(f"event.{c}").alias(c)
+               for c in [PATIENT_KEY, *clinical_columns(), label_column(), "event_id", "sim_event_time"]]
     if "timestamp" in raw.columns:
         columns += [
             F.col("partition").alias("kafka_partition"),
@@ -280,7 +307,8 @@ def parse_events(raw):
     return parsed.select(*columns).where(F.col(PATIENT_KEY).isNotNull() & F.col(TIME_KEY).isNotNull())
 
 
-def build_scoring_stream(events, model, model_bytes_broadcast, timeout_minutes: float | None = 30.0):
+def build_scoring_stream(events, model, model_bytes_broadcast, timeout_minutes: float | None = 30.0,
+                         kind: str = "xgboost_booster"):
     """Typed events -> scored rows, via per-patient state.
 
     ``timeout_minutes=None`` disables idle-patient eviction (required for
@@ -296,6 +324,7 @@ def build_scoring_stream(events, model, model_bytes_broadcast, timeout_minutes: 
         model.threshold,
         model.name,
         timeout_ms,
+        kind,
     )
     return events.groupBy(PATIENT_KEY).applyInPandasWithState(
         function,

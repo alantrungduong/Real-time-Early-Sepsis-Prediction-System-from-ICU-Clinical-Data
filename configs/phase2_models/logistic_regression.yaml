@@ -1,0 +1,9 @@
+# Logistic Regression — linear baseline. StandardScaler is fitted on the
+# training snapshot only and packaged with the model (sklearn Pipeline).
+model_type: logistic_regression
+framework: sklearn
+execution_mode: single-node native (scikit-learn, lbfgs)
+parameters:
+  C: 0.1
+  max_iter: 300
+  class_weight: balanced

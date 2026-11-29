@@ -1,0 +1,10 @@
+model_type: random_forest
+framework: sklearn
+execution_mode: single-node native (scikit-learn, 4 threads)
+parameters:
+  n_estimators: 150
+  max_depth: 12
+  min_samples_leaf: 50
+  max_features: sqrt
+  max_samples: 0.5
+  class_weight: balanced_subsample
