@@ -56,7 +56,7 @@ docker compose -f docker/compose.yaml --profile jobs run --rm -e SPARK_CORES_MAX
   --model-uri models:/sepsis_prediction_model@champion --serving-dir file:///opt/sepsis/data/lake/serving_demo_p2 \
   --starting-offsets latest --run-seconds 600 --trigger-seconds 5 --partitions 8 --report-dir /opt/sepsis/reports/phase2
 ```
-Đợi dòng `pinned models:/sepsis_prediction_model@champion -> xgboost-v1 (threshold 0.4)`.
+Đợi dòng `pinned models:/sepsis_prediction_model@champion -> catboost-v2 (threshold 0.425)` (champion hiện tại sau cycle1; trước cycle1 là `xgboost-v1`).
 Ý chính: alias được phân giải thành **một version cụ thể** lúc khởi động, kiểm tra hợp đồng + smoke
 test, rồi broadcast; `artifacts/phase2/deployed_model.json` được ghi.
 
