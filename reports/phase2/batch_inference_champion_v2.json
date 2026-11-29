@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-11-29T11:25:31.932778+00:00",
+  "model": {
+    "version": "2",
+    "run_id": "d443aae827124897ae3b5463211cbeb4",
+    "algorithm": "catboost",
+    "bundle_dir": "artifacts/phase2/deployed/v2/artifacts/catboost",
+    "label": "catboost-v2",
+    "resolved_at": "2026-11-29T11:24:11.795586+00:00"
+  },
+  "cohorts": [
+    "replay_w1",
+    "replay_w2"
+  ],
+  "hdfs_output": "hdfs://namenode:8020/sepsis/gold/predictions_p2",
+  "stages": [
+    {
+      "stage": "batch_inference",
+      "rows": 308792,
+      "seconds": 35.157,
+      "peak_tree_rss_gib": 0.634,
+      "host_cpu_seconds": 220.3,
+      "rows_per_sec": 8783.2
+    }
+  ],
+  "executors": {
+    "master": "spark://spark-master:7077",
+    "app_id": "app-20261129112432-0001",
+    "default_parallelism": 4,
+    "executors": [
+      {
+        "id": "0",
+        "host_port": "172.19.0.8:43455",
+        "cores": 2,
+        "completed_tasks": 10,
+        "failed_tasks": 0,
+        "task_time_ms": 49392,
+        "is_active": true
+      },
+      {
+        "id": "1",
+        "host_port": "172.19.0.6:34639",
+        "cores": 2,
+        "completed_tasks": 6,
+        "failed_tasks": 0,
+        "task_time_ms": 50755,
+        "is_active": true
+      },
+      {
+        "id": "driver",
+        "host_port": "172.19.0.10:36895",
+        "cores": 0,
+        "completed_tasks": 0,
+        "failed_tasks": 0,
+        "task_time_ms": 68051,
+        "is_active": true
+      }
+    ],
+    "n_worker_executors": 2,
+    "worker_tasks": 16,
+    "driver_tasks": 0
+  }
+}

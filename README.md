@@ -131,6 +131,28 @@ Tài liệu: [báo cáo cuối kỳ](docs/BIGDATA_FINAL_REPORT.md) ·
 
 > Nguyên mẫu nghiên cứu — **không phải công cụ chẩn đoán lâm sàng**.
 
+## Phase 2 — MLOps (6 thuật toán, MLflow, nhãn trễ, retraining)
+
+![Kiến trúc Phase 2](docs/figures/architecture_phase2.png)
+
+| Thành phần | Kết quả đo được (`reports/phase2/`) |
+|---|---|
+| Gold `features_p2` trên HDFS, preprocessor fit chỉ trên bệnh nhân train | 1.552.210 dòng, 398,8 s trên cụm |
+| 6 thuật toán (LR, DT, RF, XGBoost, LightGBM, CatBoost), snapshot từ HDFS Gold | champion ban đầu XGBoost (AUPRC promotion 0,0969) |
+| MLflow Tracking + Registry `sepsis_prediction_model` | v1 XGBoost → v2 CatBoost (promote tự động ở cycle1) |
+| Hold-out (một lần, sau khi chọn) | XGBoost v1: AUPRC 0,1080 — **thấp hơn** Phase 1 (0,1149), train trên 5.000 thay vì 32.269 bệnh nhân |
+| Streaming với champion ghim version | 9.429/9.429 (v1) và 1.436/1.436 (v2) giờ trùng từng bit với batch |
+| Nhãn trễ `icu.outcomes` → Airflow retraining | cycle1 promote; cycle2 bỏ qua (thiếu dữ liệu); rollback 2→1→2 |
+
+```bash
+python scripts/phase2/start_mlflow.py   # hoặc: docker compose -f docker/compose.yaml --profile mlops up -d mlflow
+python scripts/phase2/train_models.py --snapshot cycle0 --cycle cycle0
+```
+
+Tài liệu: [báo cáo Phase 2](docs/PHASE2_IMPLEMENTATION_REPORT.md) ·
+[kiến trúc](docs/FINAL_SYSTEM_ARCHITECTURE.md) · [demo](docs/FINAL_DEMO_GUIDE.md) ·
+[bằng chứng](docs/FINAL_REPORT_EVIDENCE.md) · [hạn chế](docs/FINAL_LIMITATIONS.md)
+
 ## Trạng thái hiện tại
 
 - MVP prediction app với pipeline `sepsyd` (model v1 gốc đã chuyển sang XGBoost JSON).

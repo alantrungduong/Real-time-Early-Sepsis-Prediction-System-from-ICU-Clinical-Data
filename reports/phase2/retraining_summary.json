@@ -1,0 +1,137 @@
+{
+  "cycles": [
+    {
+      "cycle_id": "cycle1",
+      "started_at": "2026-11-29T11:12:48.644286+00:00",
+      "discovery": {
+        "files": {
+          "accepted": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "rejections": [],
+          "ledger_patients": 250
+        }
+      },
+      "labelled_patients_total": 250,
+      "new_labelled_patients": 250,
+      "quality_problems": [],
+      "snapshot_id": "cycle1",
+      "training_set_sha256": "5e8757d053c097f1cf852eaf53d155853bb2f01c56702eafc7d85a39162a4f49",
+      "replay_patients_in_snapshot": 250,
+      "replay_rows_in_snapshot": 9429,
+      "challenger_version": "2",
+      "aliases": {
+        "champion": "2",
+        "previous_champion": "1",
+        "at": "2026-11-29T11:21:56.036454+00:00"
+      },
+      "status": "completed",
+      "decision": "promote catboost v2 to champion",
+      "reasons": [
+        "best candidate catboost: AUPRC gain +0.00323 (need >= 0.002), Utility drop +0.00140 (allow <= 0.01)"
+      ],
+      "comparison": [
+        {
+          "role": "champion v1",
+          "algorithm": "xgboost",
+          "val_AUPRC": 0.09692693402510524,
+          "val_Utility": 0.3452642792242382
+        },
+        {
+          "role": "candidate",
+          "algorithm": "catboost",
+          "val_AUPRC": 0.1001607947563078,
+          "val_Utility": 0.3438637716577383,
+          "eligible": true
+        },
+        {
+          "role": "candidate",
+          "algorithm": "xgboost",
+          "val_AUPRC": 0.0906704168050343,
+          "val_Utility": 0.3166259360215566,
+          "eligible": true
+        },
+        {
+          "role": "candidate",
+          "algorithm": "random_forest",
+          "val_AUPRC": 0.08098589116887704,
+          "val_Utility": 0.31294451232885445,
+          "eligible": true
+        },
+        {
+          "role": "candidate",
+          "algorithm": "lightgbm",
+          "val_AUPRC": 0.079689219213515,
+          "val_Utility": 0.2921687501958219,
+          "eligible": true
+        },
+        {
+          "role": "candidate",
+          "algorithm": "logistic_regression",
+          "val_AUPRC": 0.07578287723658926,
+          "val_Utility": 0.2857254754519539,
+          "eligible": true
+        },
+        {
+          "role": "candidate",
+          "algorithm": "decision_tree",
+          "val_AUPRC": 0.0638282482888504,
+          "val_Utility": 0.2585550020365332,
+          "eligible": true
+        }
+      ],
+      "champion_before": {
+        "version": "1",
+        "AUROC": 0.7952417839104805,
+        "AUPRC": 0.09692693402510524,
+        "Accuracy": 0.8437255004442586,
+        "F1": 0.11842751842751843,
+        "Precision": 0.06602016217400833,
+        "Sensitivity": 0.5743565300285987,
+        "Specificity": 0.848740017746229,
+        "FalsePositiveRate": 0.15125998225377107,
+        "Utility": 0.3452642792242382,
+        "ConfusionMatrix": {
+          "tn": 95653,
+          "fp": 17047,
+          "fn": 893,
+          "tp": 1205
+        },
+        "Recall": 0.5743565300285987,
+        "n_rows": 114798,
+        "n_patients": 3026,
+        "threshold": 0.4
+      },
+      "models_retrained": [
+        "logistic_regression",
+        "decision_tree",
+        "random_forest",
+        "xgboost",
+        "lightgbm",
+        "catboost"
+      ],
+      "finished_at": "2026-11-29T11:21:56.046287+00:00"
+    },
+    {
+      "cycle_id": "cycle2",
+      "started_at": "2026-11-29T11:22:59.974184+00:00",
+      "discovery": {
+        "files": {
+          "accepted": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "rejections": [],
+          "ledger_patients": 250
+        }
+      },
+      "labelled_patients_total": 250,
+      "new_labelled_patients": 0,
+      "status": "skipped",
+      "decision": "retain current champion",
+      "reasons": [
+        "only 0 new labelled patients (< 200)"
+      ]
+    }
+  ],
+  "updated_at": "2026-11-29T11:23:00.174030+00:00"
+}

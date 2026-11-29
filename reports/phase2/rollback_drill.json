@@ -1,0 +1,31 @@
+{
+  "performed_at": "2026-11-29T11:24:03.462912+00:00",
+  "steps": [
+    {
+      "step": "after cycle1 promotion",
+      "aliases": {
+        "champion": "2",
+        "previous_champion": "1"
+      }
+    },
+    {
+      "step": "cycle2 run with no new labels",
+      "result": "skipped: only 0 new labelled patients (< 200); champion retained"
+    },
+    {
+      "step": "rollback_champion.py",
+      "aliases": {
+        "champion": "1",
+        "previous_champion": "2"
+      }
+    },
+    {
+      "step": "rollback_champion.py (roll forward)",
+      "aliases": {
+        "champion": "2",
+        "previous_champion": "1"
+      }
+    }
+  ],
+  "note": "Streaming keeps its pinned version until restarted with --model-uri models:/sepsis_prediction_model@champion."
+}

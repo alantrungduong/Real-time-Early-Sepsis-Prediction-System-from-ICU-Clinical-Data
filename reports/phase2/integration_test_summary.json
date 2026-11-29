@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-11-29T11:41:43.372768+00:00",
+  "unit_tests": {
+    "host_full_suite": {
+      "command": "python -m pytest tests/",
+      "result": "188 passed, 3 skipped",
+      "skipped_reason": "3 Airflow DAG tests need the Airflow SDK (absent on Windows host)"
+    },
+    "airflow_image": {
+      "command": "pytest tests/test_dag.py tests/test_phase2.py (in sepsis-airflow:3.2.2)",
+      "result": "16 passed (includes the 3 host-skipped DAG tests)"
+    },
+    "phase2_unit_tests": "tests/test_phase2.py: split determinism/holdout isolation, outcome gate (holdout/validation contamination, incomplete episode, early release), replay never sends labels, bundle round-trip + contract violations, Phase 1 booster via generic contract, selection policy, Streamlit navigation, no hardcoded threshold"
+  },
+  "integration_tests": {
+    "hdfs_gold_to_snapshot": "build_gold_p2.py on the Spark cluster: 1,552,210 Gold rows on HDFS; 2 worker executors, driver 0 tasks",
+    "six_model_training_mlflow": "6/6 algorithms trained, logged, registered champion (cycle0)",
+    "deployment_compatibility": "6/6 bundles load + score in the Spark image and in the Airflow image",
+    "streaming_champion_v1": {
+      "patients": 250,
+      "streamed_patient_hours": 9429,
+      "rows_scored_more_than_once": 0,
+      "those_rows_bit_identical": 9429,
+      "prediction_disagreements": 0,
+      "passed": true
+    },
+    "streaming_champion_v2_after_promotion": {
+      "patients": 40,
+      "streamed_patient_hours": 1436,
+      "rows_scored_more_than_once": 0,
+      "those_rows_bit_identical": 1436,
+      "prediction_disagreements": 0,
+      "passed": true
+    },
+    "kafka_replay_duplicates": "9,617 vitals sent incl. 188 injected duplicates -> 9,429 unique hours scored once",
+    "out_of_order_events": "unit/integration tests only (tests/test_streaming.py); not exercised in the Phase 2 Kafka demo",
+    "delayed_labels": "250/250 outcomes accepted; re-run read 0 new messages (committed consumer offsets)",
+    "airflow_retraining": [
+      {
+        "cycle_id": "cycle1",
+        "status": "completed",
+        "decision": "promote catboost v2 to champion"
+      },
+      {
+        "cycle_id": "cycle2",
+        "status": "skipped",
+        "decision": "retain current champion"
+      }
+    ],
+    "rollback": "rollback_drill.json: champion 2->1->2",
+    "streamlit_entry_point": "AppTest via app/streamlit_app.py: 5 pages, 0 exceptions (streamlit_apptest.json)"
+  },
+  "not_verified": [
+    "Prometheus/Grafana (not implemented)",
+    "drift detection (not implemented)",
+    "Airflow scheduler-driven run (DAG executed with `airflow dags test`, not via the scheduler)"
+  ]
+}

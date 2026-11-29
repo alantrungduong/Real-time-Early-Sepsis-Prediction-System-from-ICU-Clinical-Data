@@ -1,0 +1,14 @@
+{
+  "generated": [
+    "p2_val_AUPRC.png",
+    "p2_val_AUROC.png",
+    "p2_val_Utility.png",
+    "p2_train_seconds.png",
+    "p2_precision_recall_f1.png",
+    "p1_pandas_vs_spark_scalability.png"
+  ],
+  "unavailable": [
+    "resource scalability (resource_benchmark.json not executed)",
+    "retraining chart (no completed cycle)"
+  ]
+}
