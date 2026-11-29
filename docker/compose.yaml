@@ -151,7 +151,7 @@ services:
               "--workers", "1", "--allowed-hosts", "*"]
     ports: ["5000:5000"]
     volumes: ["../mlops/mlflow:/mlflow"]
-    mem_limit: 700m
+    mem_limit: 1g
 
   # One-off DAG execution:  docker compose ... --profile mlops run --rm airflow bash -c "airflow db migrate && airflow dags test sepsis_phase2_retraining"
   # UI (optional, heavier):  docker compose ... --profile mlops up -d airflow   -> http://localhost:8088

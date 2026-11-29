@@ -55,11 +55,13 @@ with st.sidebar:
             artifact_error = loader.last_error
 
     with st.container(border=True):
-        st.markdown("**Model status**")
+        st.markdown("**Patient-prediction model (Sepsyd)**")
         if artifact_ok and manifest:
             st.badge("Ready", icon=":material/check_circle:", color="green")
-            st.metric("Model version", manifest.get("model_version", "—"))
-            st.metric("Decision threshold", manifest.get("threshold", "—"))
+            st.metric("Sepsyd model version", manifest.get("model_version", "—"))
+            st.metric("Sepsyd threshold", manifest.get("threshold", "—"))
+            st.caption("Used by Patient prediction / Unit watchlist only. The streaming pipeline serves the "
+                       "MLflow champion (see Real-time pipeline / Model management).")
             st.caption(f"Pipeline: `{manifest.get('pipeline', '—')}`")
             st.caption(f"Updated: {manifest.get('updated_at', '—')}")
         elif manifest:

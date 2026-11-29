@@ -1,0 +1,54 @@
+{
+  "checked_at": "2026-11-29T10:36:17.711744+00:00",
+  "environment": "Spark image (Linux 3.12.16)",
+  "models": {
+    "catboost": {
+      "loads": true,
+      "contract_valid": true,
+      "threshold": 0.375,
+      "rows_scored": 2000,
+      "prob_min": 0.004600086715072393,
+      "prob_max": 0.9580537676811218
+    },
+    "decision_tree": {
+      "loads": true,
+      "contract_valid": true,
+      "threshold": 0.7,
+      "rows_scored": 2000,
+      "prob_min": 0.0,
+      "prob_max": 0.9785968065261841
+    },
+    "lightgbm": {
+      "loads": true,
+      "contract_valid": true,
+      "threshold": 0.4,
+      "rows_scored": 2000,
+      "prob_min": 0.013437066227197647,
+      "prob_max": 0.9452076554298401
+    },
+    "logistic_regression": {
+      "loads": true,
+      "contract_valid": true,
+      "threshold": 0.6,
+      "rows_scored": 2000,
+      "prob_min": 0.0003516221768222749,
+      "prob_max": 0.985808789730072
+    },
+    "random_forest": {
+      "loads": true,
+      "contract_valid": true,
+      "threshold": 0.325,
+      "rows_scored": 2000,
+      "prob_min": 0.058513540774583817,
+      "prob_max": 0.8840354681015015
+    },
+    "xgboost": {
+      "loads": true,
+      "contract_valid": true,
+      "threshold": 0.4,
+      "rows_scored": 2000,
+      "prob_min": 0.05058671906590462,
+      "prob_max": 0.945972204208374
+    }
+  }
+}

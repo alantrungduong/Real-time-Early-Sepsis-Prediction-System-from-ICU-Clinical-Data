@@ -1,0 +1,96 @@
+{
+  "evaluated_at": "2026-11-29T10:10:05.571756+00:00",
+  "cohort": "holdout_v1 (frozen)",
+  "n_rows": 313783,
+  "n_patients": 8067,
+  "registered_version": "1",
+  "run_id": "49a5ee91e7374696a3c159c4f2aab189",
+  "full": {
+    "AUROC": 0.8124458292218464,
+    "AUPRC": 0.10795547454789231,
+    "Accuracy": 0.8311731355745849,
+    "F1": 0.11447102285074302,
+    "Precision": 0.06312800752226258,
+    "Sensitivity": 0.6131805157593123,
+    "Specificity": 0.8351227615923478,
+    "FalsePositiveRate": 0.1648772384076522,
+    "Utility": 0.35995012644001373,
+    "ConfusionMatrix": {
+      "tn": 257384,
+      "fp": 50815,
+      "fn": 2160,
+      "tp": 3424
+    },
+    "Recall": 0.6131805157593123,
+    "n_rows": 313783,
+    "n_patients": 8067,
+    "threshold": 0.4
+  },
+  "by_source": {
+    "SetA": {
+      "AUROC": 0.7960196201461887,
+      "AUPRC": 0.10885388682496112,
+      "Accuracy": 0.7957575910484288,
+      "F1": 0.11828454731109599,
+      "Precision": 0.06523697963597044,
+      "Sensitivity": 0.6330515884581754,
+      "Specificity": 0.7993565897969841,
+      "FalsePositiveRate": 0.2006434102030159,
+      "Utility": 0.38198616947609126,
+      "ConfusionMatrix": {
+        "tn": 123989,
+        "fp": 31122,
+        "fn": 1259,
+        "tp": 2172
+      },
+      "Recall": 0.6330515884581754,
+      "n_rows": 158542,
+      "n_patients": 4067,
+      "threshold": 0.4
+    },
+    "SetB": {
+      "AUROC": 0.8221165602883391,
+      "AUPRC": 0.11375526409463087,
+      "Accuracy": 0.8673417460593529,
+      "F1": 0.10840765434236731,
+      "Precision": 0.05977560276915732,
+      "Sensitivity": 0.5815141662796098,
+      "Specificity": 0.8713615698160535,
+      "FalsePositiveRate": 0.1286384301839465,
+      "Utility": 0.3244370385091655,
+      "ConfusionMatrix": {
+        "tn": 133395,
+        "fp": 19693,
+        "fn": 901,
+        "tp": 1252
+      },
+      "Recall": 0.5815141662796098,
+      "n_rows": 155241,
+      "n_patients": 4000,
+      "threshold": 0.4
+    }
+  },
+  "summary": {
+    "phase2_champion": {
+      "algorithm": "xgboost",
+      "registered_version": "1",
+      "threshold": 0.4,
+      "AUPRC": 0.10795547454789231,
+      "AUROC": 0.8124458292218464,
+      "Utility": 0.35995012644001373,
+      "Precision": 0.06312800752226258,
+      "Recall": 0.6131805157593123,
+      "F1": 0.11447102285074302
+    },
+    "phase1_reference_baseline_v1": {
+      "AUPRC": 0.1148613101140538,
+      "AUROC": 0.8286290602615615,
+      "Utility": 0.3926266741594099,
+      "Precision": 0.0649602482063215,
+      "Sensitivity": 0.6599212034383954,
+      "F1": 0.11827767167915777,
+      "threshold": 0.45
+    },
+    "comparability_note": "Same 8,067 hold-out patients. Phase 1 was trained on all 32,269 development patients (Pandas, 7 h CV); the Phase 2 champion on a 5,000-patient subsample with a refitted preprocessor. Different training volume \u2014 not a like-for-like algorithm comparison."
+  }
+}
