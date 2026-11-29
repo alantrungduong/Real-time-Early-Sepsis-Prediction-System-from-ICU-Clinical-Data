@@ -133,7 +133,7 @@ def run(args: argparse.Namespace) -> dict:
                       shuffle_partitions=args.partitions, extra_conf=extra)
 
     kind, deployment = "xgboost_booster", None
-    if args.model_uri:
+    if getattr(args, "model_uri", None):  # absent when callers build the Namespace themselves (Phase 1 tests)
         model, payload, deployment = _resolve_phase2_model(args.model_uri)
         kind = "bundle"
         model_bytes = spark.sparkContext.broadcast(payload)

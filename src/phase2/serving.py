@@ -100,7 +100,7 @@ class SepsisModel:
 
     # ------------------------------------------------------------- contract
     def validate_contract(self, expected: list[str] | None = None) -> None:
-        from src.bigdata.features import lookback_feature_names
+        from src.bigdata.schema import lookback_feature_names
 
         columns = self.preprocessor["feature_columns"]
         derived = lookback_feature_names(columns, int(self.feature_config["features"]["lookback_hours"]))

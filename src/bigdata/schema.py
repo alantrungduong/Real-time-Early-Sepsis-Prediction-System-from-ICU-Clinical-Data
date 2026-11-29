@@ -35,6 +35,15 @@ def raw_columns() -> list[str]:
     return [*clinical_columns(), label_column()]
 
 
+def lookback_feature_names(feature_columns: list[str], hours: int) -> list[str]:
+    """Model feature order, identical to ``feature_builder.add_lookback``: lag-major.
+
+    Lives here (no pyspark import) so serving code can validate a model's
+    contract in environments without Spark, e.g. the Airflow worker.
+    """
+    return [f"{column}__t-{lag}" for lag in range(hours) for column in feature_columns]
+
+
 def raw_string_schema():
     """All-string schema for Bronze: values are stored exactly as written in the file."""
     from pyspark.sql.types import StringType, StructField, StructType

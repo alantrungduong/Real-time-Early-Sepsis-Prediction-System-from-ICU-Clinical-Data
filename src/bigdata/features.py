@@ -279,9 +279,8 @@ def transform_features(frame: DataFrame, fitted: FittedPreprocessor, config: dic
 
 # ---------------------------------------------------------------- lookback
 
-def lookback_feature_names(feature_columns: list[str], hours: int) -> list[str]:
-    """Identical ordering to ``feature_builder.add_lookback``: lag-major."""
-    return [f"{column}__t-{lag}" for lag in range(hours) for column in feature_columns]
+#: Re-exported from the Spark-free schema module (single definition).
+from src.bigdata.schema import lookback_feature_names  # noqa: E402,F401
 
 
 def lookback_array(feature_columns: list[str], hours: int, padding: float) -> Column:

@@ -162,6 +162,10 @@ services:
     hostname: airflow
     networks: [sepsis]
     restart: "no"
+    # Same uid as the Spark containers (root): directories they create on the
+    # bind-mounted repo are root-owned 755, so uid 50000 could not write the
+    # retraining snapshot (observed PermissionError). Local demo only.
+    user: "0:0"
     command: ["airflow", "standalone"]
     environment:
       AIRFLOW__CORE__DAGS_FOLDER: /opt/sepsis/dags

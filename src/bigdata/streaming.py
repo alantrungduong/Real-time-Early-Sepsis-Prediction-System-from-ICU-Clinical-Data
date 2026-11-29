@@ -126,7 +126,7 @@ class Scorer:
 
     def __init__(self, model_bytes: bytes, fitted_dict: dict, config: dict, threshold: float, version: str,
                  kind: str = "xgboost_booster"):
-        from src.bigdata.features import lookback_feature_names
+        from src.bigdata.schema import lookback_feature_names
         from src.pipelines.processing.preprocessor import FittedPreprocessor
 
         self.kind = kind
