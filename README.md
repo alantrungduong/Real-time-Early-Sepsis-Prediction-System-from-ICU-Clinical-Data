@@ -1,236 +1,253 @@
-# AIO-Microwave-Sepsis
+# Real-Time Sepsis Early Warning — Big Data & MLOps
 
-> Dự án: Dự đoán sớm sepsis từ dữ liệu lâm sàng ICU.
+A research prototype that predicts sepsis risk hour by hour from ICU vital signs and laboratory values,
+built as a Big Data system: an HDFS data lake, Apache Spark for batch and streaming, Kafka for event
+transport, and an MLOps loop with MLflow and Airflow for model management and automated retraining.
 
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![Streamlit](https://img.shields.io/badge/streamlit-app-ff4b4b)
-![XGBoost](https://img.shields.io/badge/model-XGBoost-informational)
+> **Research prototype — not a medical device and not for clinical use.** Streaming is a replay of the
+> retrospective PhysioNet 2019 corpus on a simulated clock, not a live bedside feed.
 
-<p align="center">
-  <a href="https://youtu.be/VaMVOEhL26Y">
-    <img src="https://img.youtube.com/vi/VaMVOEhL26Y/maxresdefault.jpg" width="720" alt="Demo video">
-  </a>
-</p>
+This repository is a final-term project for a university Big Data course. It extends an earlier team
+project (see [Attribution](#attribution-and-contributions)). Detailed reports are written in Vietnamese
+(`docs/`); every number below comes from a file in `reports/` and was measured, not estimated.
 
-## Tính năng chính
+---
 
-- **Streamlit app**: upload `.psv`/`.csv`, dự đoán nguy cơ sepsis theo thời gian thực.
-- **Tường thuật LLM tự động**: sau khi predict, app tự gọi Gemini để diễn giải kết quả bằng tiếng Việt.
-- **Model gốc Sepsyd** đã chuyển từ pickle XGBoost 0.90 sang XGBoost JSON portable, chạy được trên XGBoost hiện đại.
-- **Airflow retraining pipeline**: tự động train, đánh giá và promote model mới (pipeline `team_v1`) mà không cần sửa code app.
-- **Đang reproduce baseline** theo đúng mô tả thuật toán trong paper gốc (xem `reproduce/`).
+## Contents
 
-## Quickstart
+1. [Objectives](#objectives)
+2. [Architecture](#architecture)
+3. [Batch processing](#batch-processing)
+4. [Real-time streaming](#real-time-streaming)
+5. [Six models and MLflow](#six-models-and-mlflow)
+6. [Delayed labels, retraining and champion promotion](#delayed-labels-retraining-and-champion-promotion)
+7. [Results](#results)
+8. [Installation and demo](#installation-and-demo)
+9. [Limitations](#limitations)
+10. [Attribution and contributions](#attribution-and-contributions)
+11. [Data, third-party material and licensing](#data-third-party-material-and-licensing)
+
+---
+
+## Objectives
+
+- Store and process the PhysioNet/CinC Challenge 2019 ICU corpus (40,336 patients, 1,552,210
+  patient-hours) in a distributed data lake.
+- Compute the same 415 time-window features in batch (Spark SQL window functions) and in streaming
+  (per-patient state), and prove both give **bit-identical** predictions.
+- Compare six learning algorithms under one leakage-safe evaluation protocol and manage them in a
+  model registry.
+- Close the MLOps loop: labels arrive late, an orchestrated job retrains, a challenger is promoted only
+  if it beats the champion on a fixed cohort, and promotion can be rolled back.
+
+## Architecture
+
+![Architecture](docs/figures/architecture_phase2.png)
+
+| Layer | Technology | Role |
+|---|---|---|
+| Storage | HDFS 3.4.1 (1 NameNode, 2 DataNodes, replication 2), Parquet | Data lake, Medallion zones Bronze / Silver / Gold |
+| Processing | Apache Spark 4.1.3 standalone (1 master, 2 workers) | Batch ETL, feature engineering, distributed inference, Structured Streaming |
+| Messaging | Apache Kafka 3.9.1 (KRaft) | `icu.vitals` (no labels), `icu.outcomes` (delayed labels), `sepsis.alerts` |
+| Model management | MLflow 3.11 (tracking + registry) | Six-model experiments, `sepsis_prediction_model` with `@champion` / `@previous_champion` |
+| Orchestration | Apache Airflow 3.2.2 | Retraining DAG `sepsis_phase2_retraining` |
+| Serving / UI | Streamlit 1.51 | Real-time pipeline and model-management pages |
+| Deployment | Docker Compose (single physical machine) | Profiles: default (HDFS + Spark), `streaming` (Kafka), `jobs`, `mlops` |
+
+The storage design is a **data lake** (HDFS + Parquet, Medallion layout); no lakehouse table format is
+used. A Mermaid version of the diagram and the design decisions are in
+[`docs/FINAL_SYSTEM_ARCHITECTURE.md`](docs/FINAL_SYSTEM_ARCHITECTURE.md).
+
+## Batch processing
+
+`PSV files → HDFS landing → Bronze (raw strings + lineage) → Silver (typed, NaN→NULL, key checks)
+→ Gold (415 features = 83 columns × 5-hour lookback)`, computed with
+`Window.partitionBy(patient_id).orderBy(ICULOS)` on the cluster.
+
+- The Spark pipeline reproduces the frozen pandas reference **exactly** on the 8,067-patient hold-out:
+  probabilities differ by 0; AUPRC 0.114861 and Utility 0.392627 match the reference.
+- Phase 2 builds `gold/features_p2` with a preprocessor fitted **only on training patients**
+  (1,552,210 rows in 398.8 s on the cluster) and exports immutable Parquet training snapshots from it.
+- Champion batch inference uses `mapInPandas` with a broadcast model bundle: 308,792 rows in 44.3 s
+  (XGBoost v1) and 35.2 s (CatBoost v2).
+
+## Real-time streaming
+
+A replay producer publishes the hourly records of held-back patients to `icu.vitals` on a simulated
+clock with staggered admissions. Spark Structured Streaming (`applyInPandasWithState`) keeps per-patient
+history, drops duplicates, handles late events, recomputes the 415 features, scores with the pinned
+champion and raises an alert on the first threshold crossing.
+
+- At start-up the job resolves `models:/sepsis_prediction_model@champion` to **one concrete version**,
+  validates the feature contract, runs a smoke test and broadcasts it. A new champion is used only after
+  a controlled restart. The model is identified by a deterministic content hash of the bundle files.
+- The job prints `READY` once both queries have fixed their Kafka offsets; producers must start after it.
+- Outputs go to HDFS (Bronze/Silver/Gold stream zones), to `sepsis.alerts`, and to a small Parquet copy
+  read by the dashboard.
+
+## Six models and MLflow
+
+Algorithms: Logistic Regression, Decision Tree, Random Forest, XGBoost, LightGBM, CatBoost. All six
+share one serving contract (`src/phase2/serving.py`): model + preprocessor + ordered 415-feature schema
++ threshold, so batch, streaming, evaluation and the dashboard compute probabilities identically.
+
+**Training is single-node (native libraries), not distributed.** Training data comes from HDFS Gold via
+Spark; the fit itself runs on one machine on a deterministic subset of 5,000 training patients.
+
+Leakage-safe, patient-disjoint cohorts (stratified, seeded, SHA-256 checked):
+
+| Cohort | Patients | Used for |
+|---|---:|---|
+| train | 18,152 (5,000-patient subset used for fitting) | model and preprocessor fitting |
+| calibration | 3,027 | decision threshold (Utility), early stopping |
+| promotion | 3,026 | champion selection and champion–challenger comparison |
+| replay waves 1 / 2 | 4,032 / 4,032 | Kafka replay; delayed labels feed retraining |
+| hold-out (`holdout_v1`, frozen) | 8,067 | one final evaluation only — never for fitting, tuning, thresholds or promotion |
+
+## Delayed labels, retraining and champion promotion
+
+- Labels never travel with vital signs. After an ICU episode ends (+6 simulated hours) the label is
+  published on `icu.outcomes`, validated by an idempotent ledger (replay patients only, complete
+  episodes, no duplicates).
+- Airflow DAG: `discover_outcomes → check_eligibility → retrain_and_decide → publish_report`. A run is
+  skipped (and the skip recorded) when fewer than 200 new labelled patients exist.
+- A challenger is promoted only if it gains ≥ 0.002 AUPRC over the champion on the **same** promotion
+  cohort while losing ≤ 0.01 Utility, and passes a smoke test. Rollback swaps `@champion` and
+  `@previous_champion`.
+
+## Results
+
+All metrics: AUPRC = average precision; Utility = PhysioNet 2019 normalized utility. Single runs on one
+machine; no confidence intervals.
+
+**Six models, promotion cohort (3,026 patients / 114,798 hours), snapshot `cycle0`**
+(`reports/phase2/model_comparison.csv`)
+
+| Model | AUPRC | AUROC | Utility | F1 | Threshold |
+|---|---:|---:|---:|---:|---:|
+| **XGBoost** (initial champion, v1) | **0.0969** | 0.7952 | 0.3453 | 0.1184 | 0.400 |
+| CatBoost | 0.0913 | 0.7787 | 0.3307 | 0.1146 | 0.375 |
+| Random Forest | 0.0837 | 0.7719 | 0.3154 | 0.1343 | 0.325 |
+| LightGBM | 0.0822 | 0.7730 | 0.2889 | 0.1192 | 0.400 |
+| Logistic Regression | 0.0758 | 0.7333 | 0.2782 | 0.1089 | 0.600 |
+| Decision Tree | 0.0607 | 0.6806 | 0.2736 | 0.1267 | 0.700 |
+
+**Frozen hold-out, evaluated once after selection** (`reports/phase2/holdout_evaluation.json`):
+XGBoost v1 AUPRC 0.1080 / AUROC 0.8124 / Utility 0.3600 — **below** the earlier reference model
+(0.1149 / 0.8286 / 0.3926), which was trained on 32,269 patients instead of 5,000.
+
+**Retraining** (`reports/phase2/retraining_summary.json`): cycle 1 (5,250 patients = 5,000 + 250 replay
+patients with delayed labels) retrained all six algorithms; CatBoost reached AUPRC 0.1002 vs champion
+0.0969 (+0.0032, Utility −0.0014) and was promoted to **v2**. Later runs were skipped (0 and 40 new
+patients < 200). Rollback drill v2 → v1 → v2 succeeded. The gain is small and from a single run; it
+demonstrates the mechanism, not a statistical claim about CatBoost.
+
+**Streaming correctness**
+
+| Run | Model | Patient-hours | Stream = batch | Alerts |
+|---|---|---:|---|---:|
+| Phase 1 cluster, with stop/restart | reference | 4,993 | 4,993 / 4,993 bit-identical | — |
+| Phase 2 replay wave 1 | XGBoost v1 | 9,429 | 9,429 / 9,429 bit-identical | 236 |
+| Final verification (2026-11-30) | CatBoost v2 | 1,436 (from 1,464 events, 28 duplicates dropped) | 1,436 / 1,436 bit-identical | 31 (= +31 Kafka offsets) |
+
+**Scalability** — two separate experiments, not directly comparable (different dates, executor memory
+and host load):
+
+- Phase 1 (Silver → 415 features → frozen model, data replicated 1×–20×; `reports/bigdata/benchmark_summary.md`):
+  versus single-process pandas (368.8 s at 1×, 1,697.4 s at 5×), Spark local[*] with 12 threads was
+  4.0× / 8.0× faster and the 2-worker × 2-core Docker cluster 3.3× / 5.1× faster; Spark local[*]
+  processed 31 million rows in 568 s. 40,336 small HDFS files read 177× slower than one file of the
+  same size.
+- Phase 2 resources (same 1× workload, 1 GB executors): 1 core 321.9 s, 2 cores 230.6 s (1.40×);
+  the 4-core configuration did **not** complete (executors lost under memory pressure) and has no
+  measurement.
+
+**Tests:** `pytest tests/` → 193 passed, 3 skipped (Airflow-SDK tests; the DAG itself was executed with
+`airflow dags test`).
+
+Figures: `reports/phase2/figures/` (each states phase, workload, cohort and configuration). Evidence
+index: [`docs/FINAL_REPORT_EVIDENCE.md`](docs/FINAL_REPORT_EVIDENCE.md).
+
+## Installation and demo
+
+**Requirements:** Python ≥ 3.10 (3.11 used), JDK 17+, Docker Desktop (the Docker VM had 6.2 GB),
+and a PhysioNet account to download the dataset. The dataset, patient-level splits, trained models and
+the MLflow database are **not** in this repository and must be rebuilt locally.
 
 ```bash
-pip install -r requirements.txt
-python scripts/bootstrap_artifacts.py   # tạo artifacts/models/v1 + current_model.json
-python -m streamlit run app/streamlit_app.py
-```
+pip install -r requirements.txt lightgbm catboost
 
-Upload file `.psv`/`.csv`, hoặc chọn file mẫu trong `app/sample_data/`, rồi nhấn **Run Prediction**.
-
-![Kết quả dự đoán](assets/prediction-result.png)
-
-### Tường thuật LLM
-
-Cấu hình key một lần trong `.streamlit/secrets.toml`:
-
-```toml
-GEMINI_API_KEY = "your-key"   # https://aistudio.google.com/apikey
-```
-
-Không có key hợp lệ → tự dùng template nội bộ, không cần cấu hình gì thêm trên UI. LLM trả lời bằng **tiếng Anh**.
-
-![Tường thuật LLM](assets/llm-narrative.png)
-
-## Dataset
-
-**Nguồn chuẩn:** PhysioNet/Computing in Cardiology Challenge 2019 —
-DOI [`10.13026/v64v-d857`](https://doi.org/10.13026/v64v-d857) ·
-<https://physionet.org/content/challenge-2019/1.0.0/>
-
-Dữ liệu thuộc **ODC Open Database License (ODbL) v1.0**; phải chấp nhận điều khoản
-trên PhysioNet trước khi tải. Trích dẫn bắt buộc và danh sách artifact trong repo
-này được dẫn xuất từ dataset đó: xem [`NOTICE`](NOTICE).
-
-> Mirror Kaggle (`nguyenhoangthaotrinh/sepsyd-data`) chỉ là **bản sao tiện dụng**,
-> không phải nguồn chuẩn. Khi hai bên khác nhau, PhysioNet là đúng.
-
-### Lấy dataset và dựng lại `holdout_v1`
-
-Repo **không** chứa corpus đầy đủ, và cũng **không** chứa file phân chia
-`artifacts/splits/holdout_v1_patients.csv` — file đó có một dòng cho mỗi bệnh nhân
-trong 40,336 bệnh nhân, kèm nhãn lâm sàng, nên không được tái phân phối ở đây.
-Dựng lại tại máy:
-
-```bash
-# 1. Tải corpus chính thức (cần tài khoản PhysioNet + chấp nhận điều khoản)
+# 1. Dataset (accept PhysioNet terms first), integrity check, frozen hold-out
 pwsh scripts/download_physionet_data.ps1
-
-# 2. Kiểm tra toàn vẹn (40,336 file, 1,552,210 patient-hours)
 python scripts/validate_physionet_dataset.py
-
-# 3. Dựng lại split đã đóng băng — tất định từ seed 42
-python scripts/create_frozen_holdout.py
-
-# 4. Chứng minh khớp digest đã ghi trong artifacts/splits/holdout_v1.json
 python scripts/create_frozen_holdout.py --verify
-```
 
-`artifacts/splits/holdout_v1.json` **có** trong repo và giữ `seed`, chiến lược phân
-tầng, cùng `assignment_sha256`. Nhờ vậy bất kỳ ai cũng chứng minh được họ dựng ra
-**đúng** split đã dùng cho [`docs/REFERENCE_BASELINE_V1.md`](docs/REFERENCE_BASELINE_V1.md).
+# 2. Images and cluster
+docker compose -f docker/compose.yaml build
+docker compose -f docker/compose.yaml --profile mlops build
+docker compose -f docker/compose.yaml --profile streaming --profile mlops up -d \
+  namenode datanode-1 datanode-2 spark-master spark-worker-1 spark-worker-2 kafka mlflow
+# Bronze/Silver/Gold on HDFS: see docs/DEMO_BIGDATA.md (section 0)
 
-Chi tiết features, format file, cách chấm utility score:
-[`docs/DATASET_OVERVIEW.md`](docs/DATASET_OVERVIEW.md).
-
-## Big Data pipeline (Phase 1)
-
-Hệ thống cảnh báo sớm nhiễm khuẩn huyết thời gian thực trên **Kafka + HDFS + Spark 4.1
-(batch và Structured Streaming)**, đóng gói bằng Docker Compose.
-
-![Kiến trúc](docs/figures/architecture.png)
-
-| Thành phần | Kết quả đo được (bằng chứng trong `reports/bigdata/`) |
-|---|---|
-| Batch PySpark Bronze → Silver → Gold → suy luận, 40.336 bệnh nhân | 359,7 s cục bộ · 444,0 s trên cụm 2 worker; tái lập **chính xác** chỉ số hold-out đóng băng (AUPRC 0,114861, Utility 0,392627) |
-| Parity Pandas ↔ Spark trên toàn hold-out (313.783 giờ) | xác suất khác nhau **0**; ma trận 415 chiều lệch 5 / 130.219.945 ô, mỗi ô ≤ 2,3e-13 |
-| Kafka → Structured Streaming trên cụm, có dừng và khởi động lại | 4.993 / 4.993 giờ trùng từng bit với batch, 0 giờ bị chấm hai lần |
-| Mở rộng 1x → 20x (dữ liệu nhân bản) | Spark nhanh hơn Pandas **4,0×** (1x) và **8,0×** (5x); 31 triệu dòng trong 568 s |
-| HDFS small files | 40.336 tệp nhỏ chậm hơn **177×** so với một tệp cùng dung lượng |
-
-### Khởi động nhanh
-
-Yêu cầu: Python 3.11+ (`pip install -r requirements.txt`), **JDK 17+** (`JAVA_HOME`), Docker
-Desktop, kho PhysioNet trong `data/raw/` và mô hình đóng băng
-`artifacts/models/reference_baseline_v1/` (xem mục *Dataset*).
-
-```bash
-# 1. Batch PySpark cục bộ, không cần Docker (~6 phút)
-python scripts/bigdata/run_batch_pipeline.py --label spark_local_1x
-
-# 2. Streaming cục bộ + dashboard, không cần Docker (~2 phút)
-python scripts/bigdata/demo_local_stream.py --patients 10 --max-hours 12 --hour-interval 2
-python -m streamlit run app/streamlit_app.py                       # trang "Real-time pipeline"
-
-# 3. Cụm HDFS + Spark + Kafka
-docker compose -f docker/compose.yaml build             # lần đầu ~10 phút
-docker compose -f docker/compose.yaml --profile streaming up -d
-python scripts/bigdata/demo_preflight.py --create-topics
-
-# 4. Kiểm thử
-pytest tests/                                            # 193 passed, 3 skipped (30/11/2026; 3 test DAG cần Airflow SDK)
-```
-
-Tài liệu: [báo cáo cuối kỳ](docs/BIGDATA_FINAL_REPORT.md) ·
-[kịch bản demo 5–10 phút](docs/DEMO_BIGDATA.md) ·
-[runbook](docs/RUNBOOK_BIGDATA.md) ·
-[kiến trúc chi tiết](docs/BIGDATA_ARCHITECTURE.md) ·
-[nguồn gốc dữ liệu](docs/DATA_PROVENANCE.md) · [NOTICE](NOTICE)
-
-> Nguyên mẫu nghiên cứu — **không phải công cụ chẩn đoán lâm sàng**.
-
-## Phase 2 — MLOps (6 thuật toán, MLflow, nhãn trễ, retraining)
-
-![Kiến trúc Phase 2](docs/figures/architecture_phase2.png)
-
-| Thành phần | Kết quả đo được (`reports/phase2/`) |
-|---|---|
-| Gold `features_p2` trên HDFS, preprocessor fit chỉ trên bệnh nhân train | 1.552.210 dòng, 398,8 s trên cụm |
-| 6 thuật toán (LR, DT, RF, XGBoost, LightGBM, CatBoost), snapshot từ HDFS Gold | champion ban đầu XGBoost (AUPRC promotion 0,0969) |
-| MLflow Tracking + Registry `sepsis_prediction_model` | v1 XGBoost → v2 CatBoost (promote tự động ở cycle1) |
-| Hold-out (một lần, sau khi chọn) | XGBoost v1: AUPRC 0,1080 — **thấp hơn** Phase 1 (0,1149), train trên 5.000 thay vì 32.269 bệnh nhân |
-| Streaming với champion ghim version | 9.429/9.429 (v1) và 1.436/1.436 (v2) giờ trùng từng bit với batch; demo cuối 30/11 (v2): 1.464 sự kiện → 1.436 giờ, 31 cảnh báo tới `sepsis.alerts` |
-| Nhãn trễ `icu.outcomes` → Airflow retraining | cycle1 promote; cycle2 bỏ qua có ghi bằng chứng (`trigger: airflow`); rollback 2→1→2 |
-| Định danh model | `bundle_sha256` = hash tên + nội dung file (tất định) |
-
-Kiến trúc lưu trữ: **Data Lake** HDFS + Parquet theo Medallion (Bronze/Silver/Gold). Tổng hợp lần kiểm
-chứng cuối: [`reports/phase2/final_stabilization.json`](reports/phase2/final_stabilization.json).
-
-```bash
-python scripts/phase2/start_mlflow.py   # hoặc: docker compose -f docker/compose.yaml --profile mlops up -d mlflow
+# 3. Phase 2 preparation (once): split, Gold features_p2 + snapshots (~13 min), six models (~8 min)
+python -c "from src.phase2.splits import build_and_write; build_and_write()"
+docker compose -f docker/compose.yaml --profile jobs run --rm spark-client python scripts/phase2/build_gold_p2.py
 python scripts/phase2/train_models.py --snapshot cycle0 --cycle cycle0
 ```
 
-Tài liệu: [báo cáo Phase 2](docs/PHASE2_IMPLEMENTATION_REPORT.md) ·
-[kiến trúc](docs/FINAL_SYSTEM_ARCHITECTURE.md) · [demo](docs/FINAL_DEMO_GUIDE.md) ·
-[bằng chứng](docs/FINAL_REPORT_EVIDENCE.md) · [hạn chế](docs/FINAL_LIMITATIONS.md)
+Live demo (streaming job → wait for `READY` → replay producer → dashboard → delayed labels → Airflow →
+rollback): follow [`docs/FINAL_DEMO_GUIDE.md`](docs/FINAL_DEMO_GUIDE.md), which lists every command and
+the expected output of the verified run. Web UIs: Spark `:8080`, HDFS `:9870`, MLflow `:5000`,
+Streamlit `:8501`.
 
-## Trạng thái hiện tại
+Stop without losing data: `docker compose -f docker/compose.yaml --profile streaming --profile mlops
+--profile jobs down` (never `down -v`).
 
-- **Đóng băng mã cho bài nộp cuối kỳ** (branch `phase2-bigdata-mlops`): Phase 1 (Big Data) và Phase 2
-  (MLOps) đã hiện thực và kiểm chứng trên cụm; hạn chế còn lại ở [`docs/FINAL_LIMITATIONS.md`](docs/FINAL_LIMITATIONS.md).
-- Champion hiện tại trong MLflow: `sepsis_prediction_model` **v2 (CatBoost)**; `previous_champion` = v1 (XGBoost).
-- App dự đoán từng bệnh nhân (*Patient prediction*, *Unit watchlist*) vẫn dùng model Sepsyd v1 gốc
-  (XGBoost JSON) — tách biệt với champion của pipeline streaming. Pipeline `team_v1` dùng artifact do
-  DAG retraining cũ (`sepsis_retraining`) tạo.
+## Limitations
 
-<details>
-<summary><strong>Cấu trúc project</strong></summary>
+Full list: [`docs/FINAL_LIMITATIONS.md`](docs/FINAL_LIMITATIONS.md). Main points:
 
-- **`vendor/sepsyd_original/`** — mã nguồn **inference gốc của team Sepsyd**, tải từ repo chính thức `physionetchallenges/2019ChallengeEntries` (`get_sepsis_score.py`, `driver.py`, paper). Chỉ có code inference, không có code training. File pickle gốc không được commit.
-- **`app/`** — Streamlit: *Patient prediction*, *Unit watchlist* (Sepsyd v1), *Model monitoring*, *Real-time pipeline* (streaming), *Model management* (Phase 2).
-- **`src/inference/`** — inference đơn bệnh nhân cho app (validator, loader, pipeline sepsyd/team_v1).
-- **`src/pipelines/`** — pipeline Pandas tham chiếu (đã đóng băng) + khung retraining Airflow cũ.
-- **`src/bigdata/`** — Phase 1: PySpark Bronze/Silver/Gold, đặc trưng window, suy luận phân tán, Structured Streaming.
-- **`src/phase2/`** — Phase 2: split mô phỏng, snapshot từ HDFS Gold, 6 thuật toán, MLflow registry, nhãn trễ, retraining.
-- **`scripts/bigdata/`, `scripts/phase2/`** — các job chạy được (batch, streaming, producer, train, retrain, rollback).
-- **`dags/`** — Airflow DAG: `sepsis_retraining` (cũ) và `sepsis_phase2_retraining`.
-- **`docker/compose.yaml`** — HDFS + Spark standalone + Kafka (profile `streaming`) + MLflow, Airflow (profile `mlops`).
-- **`artifacts/`** — `models/v1` (Sepsyd), `models/reference_baseline_v1` (Phase 1), `current_model.json`.
-- **`notebooks/reproduction/`** — notebook reproduce baseline + paper `PublishedPaperCinC2019-423.pdf`.
-- **`docs/`** — báo cáo, kiến trúc, runbook, demo (`FINAL_*` cho Phase 2); **`reports/`** — số liệu đo đạc tổng hợp.
+- One physical machine; the "cluster" is containers on that machine. It demonstrates distribution
+  (tasks on two executors, blocks on two DataNodes), not multi-machine speed-up.
+- Model training is single-node on a 5,000-patient subset with one fixed configuration per algorithm;
+  the Phase 2 champion is weaker than the earlier reference model on the hold-out.
+- Streaming is a replay with a simulated clock; labels are released once per episode.
+- Airflow was run with `airflow dags test`, not under its scheduler. Streaming picks up a new champion
+  only on restart (no hot swap).
+- Memory was the main constraint (often < 2 GiB free); the 4-core resource benchmark did not complete.
+- Reproduction on a clean machine has not been tested; retraining on another machine is not guaranteed
+  to reproduce the metrics digit for digit.
+- Out of scope by decision: lakehouse formats, Prometheus/Grafana, drift detection, advanced CI/CD,
+  distributed training.
 
-</details>
+## Attribution and contributions
 
-<details>
-<summary><strong>Airflow retraining</strong></summary>
+**Original project.** This work starts from the team repository
+[AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data](https://github.com/AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data)
+(history up to commit `d55a610` is preserved), whose contributors built the original Streamlit
+prediction app, the conversion of the Sepsyd challenge model to portable XGBoost JSON, the LLM
+narrative feature, exploratory notebooks and an earlier Airflow retraining prototype.
 
-Khung retraining production nằm trong `src/pipelines/`, DAG tại `dags/sepsis_retraining_dag.py` và cấu hình tại `configs/retraining.yaml`.
+**Contributions in this repository** (commits `773b8e9` … final, author `HiTranh2504`):
 
-Chuẩn bị asset trước khi chạy:
+- Baseline stabilization, official dataset acquisition and validation, frozen hold-out and reference
+  baseline.
+- Phase 1 Big Data system: HDFS + Spark standalone cluster in Docker, PySpark Bronze/Silver/Gold
+  pipeline with proven parity, Kafka + Structured Streaming scorer with per-patient state, benchmarks.
+- Phase 2 MLOps: leakage-safe split, HDFS-Gold training snapshots, six-algorithm training with MLflow
+  tracking and registry, model-agnostic serving contract, delayed-label replay and ledger, Airflow
+  retraining with champion–challenger promotion and rollback, dashboard pages, evidence and reports.
 
-1. Đặt toàn bộ file `.psv` trực tiếp vào `data/raw/`.
-2. Đặt batch mới cần retrain vào `data/incoming/`.
-3. Cài dependency bằng `pip install -r requirements.txt`, cấu hình `PYTHONPATH` trỏ tới project root rồi khởi động Airflow.
+The Sepsyd challenge entry and the PhysioNet 2019 challenge are credited in [`NOTICE`](NOTICE).
 
-DAG tạo lại train/test split theo patient ở mỗi lần retrain và lưu split metadata trong thư mục run. Sau mỗi lần retrain thành công, candidate được đăng ký và luôn thay thế model hiện tại trong `current_model.json`, không qua bước so sánh performance với model cũ.
+## Data, third-party material and licensing
 
-Ứng dụng và DAG dùng chung `artifacts/current_model.json`. Trước lần retrain đầu, manifest trỏ tới pipeline `sepsyd`; sau khi promote, DAG atomically chuyển manifest sang pipeline `team_v1` và giao diện tự reload ở lần dự đoán tiếp theo.
-
-</details>
-
-<details>
-<summary><strong>Testing</strong></summary>
-
-```bash
-python -m pip install -r requirements.txt
-pytest tests/ -v
-```
-
-Test suite kiểm tra DAG import/topology trên Airflow 3, batch detection và Bronze ingestion, data quality gate, lookback theo từng bệnh nhân, performance gate, dataset registry và model promotion. Test không chạy huấn luyện XGBoost hoàn chỉnh nên có thể chạy nhanh trong quá trình phát triển.
-
-</details>
-
-## Phân công thực hiện
-
-| Vị trí | Phụ trách báo cáo | Deliverable kỹ thuật | Definition of Done |
-|---|---|---|---|
-| Leader | Mục 1, 2, 4, 8, 9; review toàn bộ | Scope, architecture, risk register, release plan, tích hợp các nhánh | Các thuật ngữ/metric/version nhất quán; không merge khi gate fail |
-| Data | Mục 3.1 | Data contract, ingestion, EDA, split manifest, preprocessing/feature package | Schema + leakage tests pass; data card và snapshot hash đầy đủ |
-| Model | Mục 3.2 và phần model trong Mục 5 | Baseline, XGBoost, tuning, calibration, threshold, SHAP, model card | Reproducible run; evaluation artifact; không chạm test trước khi freeze |
-| QA/QC | Mục 6.1, 7 | Streamlit UI, timeline/explanation, error handling, audit hooks | Contract/UI tests pass; demo đủ valid/invalid/low-quality cases |
-| Pipeline | Mục 6.2 | Monitoring, retrain orchestration, registry, champion–candidate gate, canary/rollback | Dry-run và rollback drill pass; artifact/version lineage đầy đủ |
-| Cả nhóm | Review chéo và demo | README, video, presentation, incident drill | Hai người review mỗi PR có ảnh hưởng data/model/safety |
-
-## Giấy phép & nguồn gốc
-
-Ba thứ tách biệt, đừng gộp làm một. Chi tiết đầy đủ ở [`NOTICE`](NOTICE).
-
-| | Tình trạng |
-|---|---|
-| **Mã nguồn của dự án** | **Chưa chọn giấy phép.** Mặc định bản quyền, do các thành viên đóng góp cùng nắm giữ. Nghĩa là hiện **chưa ai được cấp quyền tái sử dụng**. Chọn giấy phép cần sự đồng ý của tất cả người đóng góp. |
-| **Dữ liệu** | PhysioNet/CinC Challenge 2019 — DOI [`10.13026/v64v-d857`](https://doi.org/10.13026/v64v-d857), **ODbL v1.0** (yêu cầu ghi công + share-alike). Artifact dẫn xuất trong repo này theo cùng điều khoản ODbL. Trích dẫn bắt buộc: xem `NOTICE` mục 1. Repo **không** tái phân phối corpus. |
-| **Code bên thứ ba (Sepsyd)** | `vendor/sepsyd_original/` lấy từ `physionetchallenges/2019ChallengeEntries`. `LICENSE.txt` ở đó là **BSD 2-Clause, Copyright (c) 2019 PhysioNet** — nhưng nó phủ **khung code mẫu của PhysioNet**, không phải trọng số model hay phần logic riêng của team Sepsyd. |
-| ⚠️ **Chưa xác lập quyền tái phân phối** | Hai file PDF hội nghị (`vendor/sepsyd_original/Sepsyd_original_paper.pdf`, `notebooks/reproduction/PublishedPaperCinC2019-423.pdf`) và trọng số Sepsyd đã chuyển định dạng (`artifacts/models/v1/model.json`). Đang chờ xử lý — xem `NOTICE` mục 4. |
+- **Dataset:** PhysioNet/Computing in Cardiology Challenge 2019, DOI
+  [10.13026/v64v-d857](https://doi.org/10.13026/v64v-d857). Download it from PhysioNet under its terms;
+  required citations are in [`NOTICE`](NOTICE).
+- **Third-party code and artifacts** (PhysioNet example code under BSD-2-Clause, conference papers, the
+  Sepsyd team's trained model weights) are listed in [`NOTICE`](NOTICE) together with their open
+  redistribution questions.
+- **License:** no license has been granted for this repository's own code. It remains under default
+  copyright of its contributors; no reuse rights are implied. A license can only be chosen with the
+  agreement of all contributors.

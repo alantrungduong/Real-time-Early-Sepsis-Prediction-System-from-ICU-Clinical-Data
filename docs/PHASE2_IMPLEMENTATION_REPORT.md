@@ -215,7 +215,7 @@ hiệu `READY` được thêm để loại bỏ lỗi thao tác này và lần c
 
 ## 11. Khả năng mở rộng
 
-Phase 1 (giữ nguyên, 10/2026): Spark nhanh hơn Pandas 4,0× (1x) và 8,0× (5x), 31 triệu dòng trong 568 s
+Phase 1 (giữ nguyên, 10/2026): Spark local[*] nhanh hơn Pandas 4,0× (1x) và 8,0× (5x), cụm Docker 2 worker nhanh hơn 3,3× và 5,1×; 31 triệu dòng trong 568 s
 (Spark local[*] 12 luồng). Phase 2 bổ sung thí nghiệm **tài nguyên** (11/2026, cùng khối lượng 1x =
 1.552.210 dòng, executor 1 GB). **Hai thí nghiệm không so sánh trực tiếp được với nhau**: khác thời điểm,
 khác bộ nhớ executor (1,6 GB so với 1 GB) và khác tải nền trên máy; mỗi hình trong
