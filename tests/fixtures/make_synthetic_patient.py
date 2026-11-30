@@ -60,7 +60,7 @@ def main() -> None:
             value = data[column][i]
             row.append(str(int(value)) if column in ("ICULOS", "SepsisLabel") else _fmt(value))
         lines.append("|".join(row))
-    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    OUT.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))  # LF on every OS -> identical bytes
     print(f"wrote {OUT} ({N_HOURS} synthetic hours)")
 
 
