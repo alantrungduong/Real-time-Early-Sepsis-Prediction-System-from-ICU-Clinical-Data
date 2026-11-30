@@ -223,7 +223,7 @@ def build() -> str:
     return "\n".join(out)
 
 
-def to_png(svg: Path, png: Path) -> None:
+def to_png(svg: Path, png: Path, width: int = W, height: int = H) -> None:
     browsers = [shutil.which(n) for n in ("chrome", "msedge", "google-chrome", "chromium")]
     browsers += [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
                  r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]
@@ -235,7 +235,7 @@ def to_png(svg: Path, png: Path) -> None:
         page.write_text(f"<html><body style='margin:0'>{svg.read_text(encoding='utf-8')}</body></html>",
                         encoding="utf-8")
         subprocess.run([exe, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-                        f"--screenshot={png}", f"--window-size={W},{H}", "--force-device-scale-factor=2",
+                        f"--screenshot={png}", f"--window-size={width},{height}", "--force-device-scale-factor=2",
                         page.as_uri()], check=True, capture_output=True, timeout=120)
 
 

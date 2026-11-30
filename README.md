@@ -43,7 +43,14 @@ whose team project this work extends (see [Attribution](#attribution-and-contrib
 
 ## Architecture
 
+![Architecture overview](docs/figures/architecture_overview.png)
+
+<details>
+<summary>Detailed component diagram</summary>
+
 ![System architecture](docs/figures/architecture_system.png)
+
+</details>
 
 | Layer | Technology | Role |
 |---|---|---|
