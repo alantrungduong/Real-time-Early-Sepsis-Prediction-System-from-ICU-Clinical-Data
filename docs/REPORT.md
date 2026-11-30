@@ -17,7 +17,7 @@ Nguồn: PhysioNet/CinC Challenge 2019 (DOI `10.13026/v64v-d857`), đóng gói l
 - **40,336 bệnh nhân** từ 2 hệ thống bệnh viện (Training Set A: 20,336, Set B: 20,000), mỗi bệnh nhân một file `.psv` (pipe-separated), mỗi hàng là 1 giờ đo trong ICU.
 - **41 cột**: 8 sinh hiệu (HR, O2Sat, Temp, SBP, MAP, DBP, Resp, EtCO2), 26 chỉ số xét nghiệm, 6 thông tin nhân khẩu/hành chính (Age, Gender, Unit1/2, HospAdmTime, ICULOS), và nhãn `SepsisLabel`.
 - Đánh giá bằng **utility score** chuyên biệt của Challenge (không dùng AUC/accuracy thuần) — thưởng dự đoán đúng trong khoảng 12–3 giờ trước `t_sepsis`, phạt nặng dự đoán muộn, phạt nhẹ dự đoán quá sớm hoặc false positive.
-- **Không commit dữ liệu thật lên Git** — `.gitignore` chỉ giữ lại 3 file `.psv` mẫu dùng cho demo (`app/sample_data/`) và các `README.md`/`.gitkeep` placeholder trong cây `data/`.
+- **Không commit dữ liệu thật lên Git** — repo không chứa file `.psv` nào của bệnh nhân (3 file mẫu cũ đã được loại khỏi toàn bộ lịch sử); chỉ giữ các `README.md`/`.gitkeep` placeholder trong cây `data/`.
 
 ### Kiến trúc dữ liệu (medallion)
 

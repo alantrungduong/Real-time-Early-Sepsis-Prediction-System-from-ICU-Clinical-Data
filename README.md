@@ -162,8 +162,10 @@ and host load):
   the 4-core configuration did **not** complete (executors lost under memory pressure) and has no
   measurement.
 
-**Tests:** `pytest tests/` → 193 passed, 3 skipped (Airflow-SDK tests; the DAG itself was executed with
-`airflow dags test`).
+**Tests:** on the development machine with the corpus and all local artifacts, `pytest tests/` →
+193 passed, 3 skipped (Airflow-SDK tests; the DAG itself was executed with `airflow dags test`). On a
+fresh clone without the dataset or local models: 152 passed, 44 skipped, 0 failed — tests that need
+the downloaded corpus, the frozen split file or locally built models skip with the reason stated.
 
 Figures: `reports/phase2/figures/` (each states phase, workload, cohort and configuration). Evidence
 index: [`docs/FINAL_REPORT_EVIDENCE.md`](docs/FINAL_REPORT_EVIDENCE.md).
@@ -171,8 +173,10 @@ index: [`docs/FINAL_REPORT_EVIDENCE.md`](docs/FINAL_REPORT_EVIDENCE.md).
 ## Installation and demo
 
 **Requirements:** Python ≥ 3.10 (3.11 used), JDK 17+, Docker Desktop (the Docker VM had 6.2 GB),
-and a PhysioNet account to download the dataset. The dataset, patient-level splits, trained models and
-the MLflow database are **not** in this repository and must be rebuilt locally.
+and a PhysioNet account to download the dataset. The repository contains **no patient records and no
+trained model weights**: the dataset, patient-level splits, all models and the MLflow database are
+rebuilt locally. What each model directory needs is listed in
+[`artifacts/models/README.md`](artifacts/models/README.md).
 
 ```bash
 pip install -r requirements.txt lightgbm catboost
@@ -189,11 +193,21 @@ docker compose -f docker/compose.yaml --profile streaming --profile mlops up -d 
   namenode datanode-1 datanode-2 spark-master spark-worker-1 spark-worker-2 kafka mlflow
 # Bronze/Silver/Gold on HDFS: see docs/DEMO_BIGDATA.md (section 0)
 
-# 3. Phase 2 preparation (once): split, Gold features_p2 + snapshots (~13 min), six models (~8 min)
+# 3. Phase 1 reference model (trains on the development side, evaluates the hold-out once)
+python scripts/run_reference_baseline.py
+
+# 4. Phase 2 preparation (once): split, Gold features_p2 + snapshots (~13 min), six models (~8 min)
 python -c "from src.phase2.splits import build_and_write; build_and_write()"
 docker compose -f docker/compose.yaml --profile jobs run --rm spark-client python scripts/phase2/build_gold_p2.py
 python scripts/phase2/train_models.py --snapshot cycle0 --cycle cycle0
+
+# 5. Optional: Sepsyd v1 model for the per-patient pages (third-party weights, obtained separately)
+bash scripts/convert_legacy_sepsyd_model.sh && python scripts/bootstrap_artifacts.py
 ```
+
+These steps were run on the development machine; a complete rebuild from a fresh clone on another
+machine has not been tested, and retrained models are not guaranteed to reproduce the reported metrics
+digit for digit.
 
 Live demo (streaming job → wait for `READY` → replay producer → dashboard → delayed labels → Airflow →
 rollback): follow [`docs/FINAL_DEMO_GUIDE.md`](docs/FINAL_DEMO_GUIDE.md), which lists every command and
@@ -223,12 +237,15 @@ Full list: [`docs/FINAL_LIMITATIONS.md`](docs/FINAL_LIMITATIONS.md). Main points
 ## Attribution and contributions
 
 **Original project.** This work starts from the team repository
-[AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data](https://github.com/AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data)
-(history up to commit `d55a610` is preserved), whose contributors built the original Streamlit
+[AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data](https://github.com/AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data).
+Its full commit history and authorship are preserved here, with one change: patient records, notebook
+outputs, third-party model weights, conference PDFs and patient screenshots were removed from every
+commit (so commit IDs differ from the team repository; see
+[`docs/PUBLICATION_AUDIT.md`](docs/PUBLICATION_AUDIT.md)). Its contributors built the original Streamlit
 prediction app, the conversion of the Sepsyd challenge model to portable XGBoost JSON, the LLM
 narrative feature, exploratory notebooks and an earlier Airflow retraining prototype.
 
-**Contributions in this repository** (commits `773b8e9` … final, author `HiTranh2504`):
+**Contributions in this repository** (commits from `d932a55` "fix: stabilize sepsis baseline…" onward, author `HiTranh2504`; the team history ends at merge `2aeaff3`):
 
 - Baseline stabilization, official dataset acquisition and validation, frozen hold-out and reference
   baseline.

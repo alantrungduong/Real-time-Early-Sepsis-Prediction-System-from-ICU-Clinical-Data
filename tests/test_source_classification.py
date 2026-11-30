@@ -49,7 +49,11 @@ def test_set_b_floor_is_the_only_boundary() -> None:
 
 
 def test_committed_demo_files_are_labelled_by_set(tmp_path) -> None:
-    """A training_setA file resolves to A and a training_setB file to B."""
+    """A training_setA file resolves to A and a training_setB file to B.
+
+    Uses three files of the official corpus; they are no longer committed and
+    appear in data/raw/ after scripts/download_physionet_data.ps1.
+    """
     schema = load_schema()
     from src.shared.paths import PROJECT_ROOT
 
@@ -58,6 +62,8 @@ def test_committed_demo_files_are_labelled_by_set(tmp_path) -> None:
         PROJECT_ROOT / "data" / "raw" / "training_setA" / "p000003.psv": "A",
         PROJECT_ROOT / "data" / "raw" / "training_setB" / "p100001.psv": "B",
     }
+    if not all(path.is_file() for path in cases):
+        pytest.skip("PhysioNet corpus not downloaded into data/raw/")
     for path, expected in cases.items():
         frame = _read_patient(path, schema)
         assert set(frame["source"].unique()) == {expected}, path.name

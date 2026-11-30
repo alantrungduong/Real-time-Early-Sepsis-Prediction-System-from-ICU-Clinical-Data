@@ -208,6 +208,12 @@ sha256 over sorted (relative_path, sha256(file_bytes)) pairs
 
 ## 7. Official raw data vs the three committed demo files
 
+> **Standalone repository update (2026-11-30):** the three demo patients described in this section,
+> their copies in `app/sample_data/` and `tests/fixtures/sample_patient.psv` have been **removed from
+> this repository and from its entire Git history**. Download the corpus to obtain them;
+> the test fixture is now synthetic (`tests/fixtures/make_synthetic_patient.py`). See
+> `docs/PUBLICATION_AUDIT.md`. The text below describes the original team repository.
+
 `data/raw/**` is **local research/coursework data, intentionally excluded from
 Git**, with exactly four tracked exceptions:
 

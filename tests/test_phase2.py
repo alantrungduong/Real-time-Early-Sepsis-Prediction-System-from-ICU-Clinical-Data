@@ -10,6 +10,11 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+# Locally built model artifacts (git-ignored; rebuilt by the Phase 1 / Phase 2 preparation steps).
+REFERENCE = ROOT / "artifacts/models/reference_baseline_v1"
+needs_reference = pytest.mark.skipif(
+    not (REFERENCE / "preprocessor.json").is_file(),
+    reason="reference_baseline_v1 not built locally (docs/REFERENCE_BASELINE_V1.md)")
 
 
 # ------------------------------------------------------------------ split
@@ -110,6 +115,8 @@ def tiny_bundle(tmp_path):
 
     pre_dir = ROOT / "artifacts/phase2/preprocessor/p2_preproc_v1"
     if not (pre_dir / "preprocessor.json").is_file():
+        if not (REFERENCE / "preprocessor.json").is_file():
+            pytest.skip("no locally built preprocessor (Phase 2 p2_preproc_v1 or reference_baseline_v1)")
         pre_dir = tmp_path / "pre"
         pre_dir.mkdir()
         ref = ROOT / "artifacts/models/reference_baseline_v1"
@@ -174,6 +181,7 @@ def test_bundle_rejects_wrong_width_and_wrong_order(tiny_bundle):
         model.validate_contract(list(reversed(model.feature_names)))
 
 
+@needs_reference
 def test_phase1_booster_loads_through_generic_contract():
     from src.phase2.serving import SepsisModel
 
@@ -254,6 +262,7 @@ def test_realtime_page_has_no_hardcoded_threshold():
     assert "threshold = 0.45" not in source and "threshold_for(" in source
 
 
+@needs_reference
 def test_threshold_for_falls_back_to_reference(monkeypatch):
     from src.phase2 import model_catalog
 

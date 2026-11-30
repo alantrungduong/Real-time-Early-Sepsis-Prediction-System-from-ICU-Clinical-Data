@@ -29,12 +29,8 @@ data/**/*.parquet
 data/**/*.zip
 data/**/*.gz
 
-# Allow-list (keep last)
-!data/raw/training_setA/
-!data/raw/training_setA/p000001.psv
-!data/raw/training_setA/p000003.psv
-!data/raw/training_setB/
-!data/raw/training_setB/p100001.psv
+# Allow-list (keep last). No patient record is committed: the PhysioNet corpus,
+# including the former demo files, is downloaded locally (data/raw/README.md).
 !data/raw/README.md
 
 # Local data and generated artifacts
@@ -62,9 +58,9 @@ artifacts/splits/*_patients.csv
 !data/incoming/README.md
 !artifacts/models/README.md
 !artifacts/models/v1/
-!artifacts/models/v1/model.json
 !artifacts/models/v1/preprocessor.json
-!artifacts/models/v1/feature_config.json
+# artifacts/models/v1/model.json and feature_config.json (Sepsyd team weights and
+# config) are third-party and rebuilt locally: see artifacts/models/README.md.
 
 # Original Sepsyd model (kept only as the legacy conversion source)
 vendor/sepsyd_original/*.pickle.dat
@@ -120,3 +116,11 @@ artifacts/phase2/
 mlops/mlflow/mlflow.db
 mlops/mlflow/artifacts/
 mlops/mlflow/*.log
+
+# Never commit raw patient records, third-party papers or model weights
+*.psv
+!tests/fixtures/sample_patient.psv
+*.pdf
+*.pickle.dat
+*.pkl
+app/sample_data/*.psv

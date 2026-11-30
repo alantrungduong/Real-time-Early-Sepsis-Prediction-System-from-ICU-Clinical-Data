@@ -28,9 +28,8 @@ python scripts/bootstrap_artifacts.py   # tạo artifacts/models/v1 + current_mo
 python -m streamlit run app/streamlit_app.py
 ```
 
-Upload file `.psv`/`.csv`, hoặc chọn file mẫu trong `app/sample_data/`, rồi nhấn **Run Prediction**.
+Upload file `.psv`/`.csv` (lấy từ corpus PhysioNet đã tải; repo không chứa file bệnh nhân), rồi nhấn **Run Prediction**. Model Sepsyd v1 cần được dựng tại máy: xem `artifacts/models/README.md`.
 
-![Kết quả dự đoán](../assets/prediction-result.png)
 
 ### Tường thuật LLM
 
@@ -42,7 +41,6 @@ GEMINI_API_KEY = "your-key"   # https://aistudio.google.com/apikey
 
 Không có key hợp lệ → tự dùng template nội bộ, không cần cấu hình gì thêm trên UI. LLM trả lời bằng **tiếng Anh**.
 
-![Tường thuật LLM](../assets/llm-narrative.png)
 
 ## Dataset
 

@@ -39,6 +39,9 @@ def frozen(config):
     version = config["holdout"]["split_version"]
     if not (split_dir / f"{version}.json").is_file():
         pytest.skip("Frozen split not built; run scripts/create_frozen_holdout.py")
+    if not (split_dir / f"{version}_patients.csv").is_file():
+        # The per-patient assignment file is deliberately not redistributed (see NOTICE).
+        pytest.skip(f"{version}_patients.csv not built locally; run scripts/create_frozen_holdout.py")
     table, metadata = load_split(split_dir, version)
     return {"table": table, "metadata": metadata}
 
