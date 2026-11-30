@@ -43,7 +43,7 @@ whose team project this work extends (see [Attribution](#attribution-and-contrib
 
 ## Architecture
 
-![Architecture](docs/figures/architecture_phase2.png)
+![System architecture](docs/figures/architecture_system.png)
 
 | Layer | Technology | Role |
 |---|---|---|
