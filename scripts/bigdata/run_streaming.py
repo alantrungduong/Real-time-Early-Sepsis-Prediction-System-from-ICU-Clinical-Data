@@ -73,7 +73,6 @@ def _resolve_phase2_model(model_uri: str):
     bundle is validated (feature contract, threshold) and smoke-tested before
     anything is broadcast.
     """
-    import hashlib
     from types import SimpleNamespace
 
     import numpy as np
@@ -96,7 +95,7 @@ def _resolve_phase2_model(model_uri: str):
         raise RuntimeError("Smoke test failed: unexpected probability shape")
     payload = SepsisModel.dir_to_bytes(bundle_dir)
     model = SimpleNamespace(fitted=served.fitted, config=served.feature_config, threshold=served.threshold,
-                            name=label, model_sha256=hashlib.sha256(payload).hexdigest())
+                            name=label, model_sha256=SepsisModel.content_sha256(bundle_dir))
     deployment = {"registered_model": registry.model_name(), "model_uri": model_uri,
                   "registered_version": str(version), "run_id": run_id, "algorithm": served.algorithm,
                   "threshold": served.threshold, "model_version_label": label,

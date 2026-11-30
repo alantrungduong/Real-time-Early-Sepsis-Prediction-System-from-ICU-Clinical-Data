@@ -1,0 +1,90 @@
+{
+  "performed_on": "2026-11-30",
+  "scope": "final stabilization run on the existing cluster; no retraining, no holdout access, volumes preserved",
+  "streaming": {
+    "pinned_line": "pinned models:/sepsis_prediction_model@champion -> catboost-v2 (threshold 0.425)",
+    "ready_line_seen_before_producer": true,
+    "deployed_model": {
+      "registered_version": "2",
+      "algorithm": "catboost",
+      "threshold": 0.425,
+      "model_version_label": "catboost-v2",
+      "bundle_sha256": "a3fa6414b9b39c44c499be5d1b7c483944aaf85dd299b4e05f31cabd3ebd6c3a",
+      "deployed_at": "2026-11-30T02:55:52.205904+00:00"
+    },
+    "report_model_sha256": "a3fa6414b9b39c44c499be5d1b7c483944aaf85dd299b4e05f31cabd3ebd6c3a",
+    "rows_scored": 1436,
+    "alerts": 31,
+    "errors": {},
+    "worker_tasks": 1462,
+    "driver_tasks": 0,
+    "n_worker_executors": 2
+  },
+  "producer": {
+    "summary_line": "Phase 2 replay: 40 patients from replay_w2 (seed 20261129), 1436 patient-hours, 4 admissions/sim-hour, labels released 6 h after discharge -> kafka",
+    "done_line": "done: {'vitals': 1464, 'outcome': 40} in 39.0s"
+  },
+  "kafka_end_offsets": {
+    "before": {
+      "icu.vitals": 14395,
+      "icu.outcomes": 330,
+      "sepsis.alerts": 319
+    },
+    "after": {
+      "icu.vitals": 15859,
+      "icu.outcomes": 370,
+      "sepsis.alerts": 350
+    },
+    "delta": {
+      "icu.vitals": 1464,
+      "icu.outcomes": 40,
+      "sepsis.alerts": 31
+    }
+  },
+  "deduplication": {
+    "vitals_sent": 1464,
+    "unique_patient_hours_scored": 1436,
+    "rows_scored_more_than_once": 0
+  },
+  "stream_vs_batch": {
+    "patients": 40,
+    "streamed_patient_hours": 1436,
+    "those_rows_bit_identical": 1436,
+    "max_abs_diff": 0.0,
+    "prediction_disagreements": 0,
+    "passed": true
+  },
+  "alerts_delivered_to_kafka": true,
+  "outcome_ledger": {
+    "accepted": 0,
+    "rejected": 0,
+    "duplicates": 40,
+    "rejections": [],
+    "ledger_patients": 290,
+    "messages_read": 40
+  },
+  "airflow": {
+    "skip_reason": "only 40 new labelled patients (< 200); champion retained (recorded as cycle2 skipped in retraining_summary.json)",
+    "dagrun_state_success": true,
+    "recorded_attempt": {
+      "started_at": "2026-11-30T03:14:32.307950+00:00",
+      "trigger": "airflow",
+      "labelled_patients_total": 290,
+      "new_labelled_patients": 40,
+      "reasons": [
+        "only 40 new labelled patients (< 200)"
+      ]
+    }
+  },
+  "streamlit_apptest": {
+    "pages": 6,
+    "exceptions": 0,
+    "realtime_page": {
+      "Deployed (streaming)": "catboost v2",
+      "MLflow champion": "v2",
+      "Events scored": "1,436",
+      "Patients streamed": "40",
+      "Alerts raised": "31"
+    }
+  }
+}

@@ -133,6 +133,36 @@ def test_bundle_roundtrip_bytes_and_probabilities(tiny_bundle):
     assert model.threshold == 0.3 and model.decide(np.array([0.3, 0.29], np.float32)).tolist() == [1, 0]
 
 
+def test_bundle_hash_ignores_mtime_and_location_but_tracks_content(tiny_bundle, tmp_path):
+    import os
+    import shutil
+    import time
+
+    from src.phase2.serving import SepsisModel
+
+    path, _ = tiny_bundle
+    sha, payload = SepsisModel.content_sha256(path), SepsisModel.dir_to_bytes(path)
+    copy = tmp_path / "downloaded_again"
+    shutil.copytree(path, copy)  # a second "download" of the same version
+    later = time.time() + 3600
+    for file in copy.iterdir():
+        os.utime(file, (later, later))
+    assert SepsisModel.content_sha256(copy) == sha
+    assert SepsisModel.dir_to_bytes(copy) == payload  # deterministic broadcast bytes too
+
+    threshold = copy / "threshold.json"
+    threshold.write_text(threshold.read_text(encoding="utf-8").replace("0.3", "0.31"), encoding="utf-8")
+    assert SepsisModel.content_sha256(copy) != sha
+    (copy / "threshold.json").rename(copy / "threshold_renamed.json")
+    assert SepsisModel.content_sha256(copy) != sha
+
+
+def test_streaming_records_content_hash_not_zip_hash():
+    source = (ROOT / "scripts/bigdata/run_streaming.py").read_text(encoding="utf-8")
+    assert "model_sha256=SepsisModel.content_sha256(bundle_dir)" in source
+    assert "hashlib.sha256(payload)" not in source
+
+
 def test_bundle_rejects_wrong_width_and_wrong_order(tiny_bundle):
     from src.phase2.serving import ModelContractError, SepsisModel
 

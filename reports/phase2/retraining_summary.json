@@ -114,10 +114,24 @@
     },
     {
       "cycle_id": "cycle2",
-      "started_at": "2026-11-29T16:24:56.785220+00:00",
-      "trigger": "manual-verification",
+      "started_at": "2026-11-30T03:14:32.307950+00:00",
+      "trigger": "airflow",
       "discovery": {
-        "note": "host verification; Docker stopped, Kafka not drained"
+        "files": {
+          "accepted": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "rejections": [],
+          "ledger_patients": 290
+        },
+        "kafka": {
+          "accepted": 0,
+          "rejected": 0,
+          "duplicates": 0,
+          "rejections": [],
+          "ledger_patients": 290,
+          "messages_read": 0
+        }
       },
       "labelled_patients_total": 290,
       "new_labelled_patients": 40,
@@ -145,9 +159,18 @@
           "reasons": [
             "only 40 new labelled patients (< 200)"
           ]
+        },
+        {
+          "started_at": "2026-11-30T03:14:32.307950+00:00",
+          "trigger": "airflow",
+          "labelled_patients_total": 290,
+          "new_labelled_patients": 40,
+          "reasons": [
+            "only 40 new labelled patients (< 200)"
+          ]
         }
       ]
     }
   ],
-  "updated_at": "2026-11-29T16:24:56.786048+00:00"
+  "updated_at": "2026-11-30T03:14:32.323887+00:00"
 }

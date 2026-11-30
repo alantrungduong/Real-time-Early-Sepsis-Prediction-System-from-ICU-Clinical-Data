@@ -6,6 +6,10 @@
 
 ## 1. Sơ đồ tổng thể
 
+Hình cho báo cáo: [`docs/figures/architecture_phase2.png`](figures/architecture_phase2.png)
+(sinh bằng `python scripts/phase2/draw_architecture_p2.py`). Kiến trúc lưu trữ là **Data Lake** HDFS +
+Parquet theo Medallion (Bronze/Silver/Gold); không dùng Lakehouse.
+
 ```mermaid
 flowchart LR
   subgraph SRC[Nguồn dữ liệu]
@@ -18,11 +22,12 @@ flowchart LR
     G1[Gold features_v1<br/>preprocessor Phase 1]
     G2[Gold features_p2<br/>preprocessor fit trên train]
     P2[Gold predictions_p2]
+    ST[Bronze/Silver/Gold stream<br/>stream_events, stream_scores, stream_alerts]
   end
   subgraph SPARK[Spark 4.1 standalone: 1 master + 2 worker]
     ETL[Batch ETL + 415 đặc trưng<br/>window functions]
     BATCH[Batch inference<br/>mapInPandas + broadcast bundle]
-    SSS[Structured Streaming<br/>applyInPandasWithState]
+    SSS[Structured Streaming<br/>applyInPandasWithState<br/>READY trước khi phát]
   end
   subgraph KAFKA[Kafka KRaft]
     VIT[(icu.vitals<br/>không có nhãn)]
@@ -44,7 +49,8 @@ flowchart LR
   MLF --> BATCH
   G2 --> BATCH --> P2
   REPLAY --> VIT --> SSS --> ALR
-  SSS --> UI
+  SSS --> ST
+  SSS -- bản sao phục vụ trên host --> UI
   REPLAY --> OUT --> LEDGER --> AF
   AF --> SNAP
   AF -- champion–challenger --> MLF
@@ -87,13 +93,13 @@ Phân tầng theo (bệnh viện, từng bị sepsis), seed cố định, kiểm
 |---|---|---|
 | Lưu trữ phân tán | HDFS 3.4.1 (Docker) | Hiện thực + kiểm chứng (Phase 1; Phase 2 ghi `features_p2`) |
 | Batch ETL + đặc trưng | PySpark 4.1.3 trên cụm | Hiện thực + kiểm chứng |
-| Hàng đợi | Kafka 3.9.1 KRaft: `icu.vitals`, `icu.outcomes`, `sepsis.alerts` | Hiện thực; xem bằng chứng |
-| Xử lý luồng | Spark Structured Streaming | Hiện thực + kiểm chứng |
-| Huấn luyện 6 model | scikit-learn, XGBoost, LightGBM, CatBoost — **đơn máy, native** | Xem `reports/phase2/` |
-| Tracking + Registry | MLflow 3.11 (SQLite + artifact store cục bộ) | Xem `reports/phase2/` |
-| Retraining tự động | Airflow 3 DAG + cùng hàm Python chạy bằng CLI | Xem `FINAL_REPORT_EVIDENCE.md` |
-| Dashboard | Streamlit | Hiện thực |
-| Prometheus / Grafana / drift | — | **Hoãn** (P2) |
+| Hàng đợi | Kafka 3.9.1 KRaft: `icu.vitals`, `icu.outcomes`, `sepsis.alerts` | Hiện thực + kiểm chứng (offset 30/11: +1.464 / +40 / +31) |
+| Xử lý luồng | Spark Structured Streaming | Hiện thực + kiểm chứng (1.436/1.436 = batch, 30/11) |
+| Huấn luyện 6 model | scikit-learn, XGBoost, LightGBM, CatBoost — **đơn máy, native** | Hiện thực + kiểm chứng (cycle0, cycle1) |
+| Tracking + Registry | MLflow 3.11 (SQLite + artifact store cục bộ) | Hiện thực + kiểm chứng; champion = v2 CatBoost |
+| Retraining tự động | Airflow 3.2.2 DAG (`airflow dags test`) + cùng hàm Python chạy bằng CLI | Hiện thực + kiểm chứng (promote cycle1; bỏ qua cycle2, `trigger: airflow`). Chưa chạy qua scheduler |
+| Dashboard | Streamlit | Hiện thực + kiểm chứng (AppTest 6 trang, 0 exception) |
+| Prometheus / Grafana / drift / CI/CD mở rộng / Lakehouse | — | **Ngoài phạm vi** (quyết định phạm vi cuối) |
 
 ## 5. Quyết định thiết kế quan trọng
 

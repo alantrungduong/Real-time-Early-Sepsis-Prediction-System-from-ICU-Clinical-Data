@@ -129,7 +129,7 @@ Hold-out không được dùng để thay đổi bất cứ quyết định nào
 ## 8. Suy luận phân tán và streaming với champion
 
 * **Batch:** `mapInPandas` + broadcast bundle trên cụm — 308.792 giờ của 2 cohort replay trong
-  **44,3 s**, ghi `gold/predictions_p2` trên HDFS.
+  **44,3 s** (v1; v2: 35,2 s), ghi `gold/predictions_p2` trên HDFS.
 * **Streaming:** job Structured Streaming trên cụm phân giải `models:/sepsis_prediction_model@champion`
   → **ghim version 1** (`xgboost-v1`, ngưỡng 0,40) lúc khởi động, kiểm tra hợp đồng + smoke test,
   broadcast một lần; `artifacts/phase2/deployed_model.json` ghi version thực sự đang chạy. Mỗi dòng dự
@@ -192,10 +192,34 @@ với alias `@challenger`. Rollback: `python scripts/phase2/rollback_champion.py
   phát lại 40 bệnh nhân replay_w2: 1.436/1.436 giờ trùng từng bit với suy luận batch của v2 trên cụm
   (35,2 s cho 308.792 dòng); 31 cảnh báo (`p2_stream_cluster_v2.json`, `p2_stream_vs_batch_v2.json`).
 
+### 10.1. Lần kiểm chứng cuối trước khi đóng băng mã (30/11/2026)
+
+Chạy lại toàn bộ chuỗi trên cụm (volume HDFS/Kafka giữ nguyên, không train lại, không đụng hold-out).
+Tổng hợp có commit: **`reports/phase2/final_stabilization.json`** (sinh tự động từ các log và báo cáo
+bên dưới; thư mục `logs/` không được commit theo `.gitignore`).
+
+| Bước | Kết quả đo được | Bằng chứng |
+|---|---|---|
+| Streaming ghim `@champion` | `catboost-v2`, ngưỡng 0,425; dòng `READY` in ra rồi mới chạy producer | `logs/p2_final_demo_stream.log` |
+| Producer replay_w2 (40 bệnh nhân) | 1.464 sự kiện vitals (1.436 giờ + 28 bản trùng cố ý), 40 outcome; offset Kafka `icu.vitals` +1.464, `icu.outcomes` +40 | `logs/p2_final_demo_producer.log` |
+| Chấm điểm | **1.436 giờ** (trùng bị loại), 31 cảnh báo, 0 lỗi, 1.462 task trên 2 executor, 0 trên driver | `reports/phase2/p2_final_demo.json` |
+| Streaming = batch | **1.436 / 1.436** trùng từng bit, 0 chấm hai lần, `max_abs_diff` 0 | `reports/phase2/p2_final_demo_vs_batch.json` |
+| Cảnh báo tới Kafka | `sepsis.alerts` +31 = 31 cảnh báo | offset trước/sau trong mục này |
+| Ledger | 40 outcome đều là bản trùng (cùng 40 bệnh nhân đã có) → 0 chấp nhận | `logs/p2_final_collect_outcomes.log` |
+| Airflow `dags test` | `check_eligibility` **bỏ qua**: 40 < 200; ghi `cycles[cycle2].attempts` với `trigger: "airflow"` | `logs/p2_final_airflow_dag.log`, `retraining_summary.json` |
+| Streamlit AppTest (6 trang) | 0 exception; trang Real-time: deployed `catboost v2`, champion v2, 1.436 sự kiện, 40 bệnh nhân, 31 cảnh báo | `reports/phase2/streamlit_apptest.json` |
+| Định danh model | `bundle_sha256` = hash nội dung file (tên + byte), không phụ thuộc thời điểm tải; v2 = `a3fa6414…`, v1 = `d9687f10…` | `src/phase2/serving.py::content_sha256`, test hồi quy |
+
+Lần chạy `demo_2244` (29/11) chấm 0 dòng vì producer được chạy trước khi query chốt offset Kafka; tín
+hiệu `READY` được thêm để loại bỏ lỗi thao tác này và lần chạy cuối ở trên xác nhận cách làm mới.
+
 ## 11. Khả năng mở rộng
 
-Phase 1 (giữ nguyên): Spark nhanh hơn Pandas 4,0× (1x) và 8,0× (5x), 31 triệu dòng trong 568 s.
-Phase 2 bổ sung thí nghiệm **tài nguyên** (cùng khối lượng 1x = 1.552.210 dòng, executor 1 GB):
+Phase 1 (giữ nguyên, 10/2026): Spark nhanh hơn Pandas 4,0× (1x) và 8,0× (5x), 31 triệu dòng trong 568 s
+(Spark local[*] 12 luồng). Phase 2 bổ sung thí nghiệm **tài nguyên** (11/2026, cùng khối lượng 1x =
+1.552.210 dòng, executor 1 GB). **Hai thí nghiệm không so sánh trực tiếp được với nhau**: khác thời điểm,
+khác bộ nhớ executor (1,6 GB so với 1 GB) và khác tải nền trên máy; mỗi hình trong
+`reports/phase2/figures/` ghi rõ phase, workload, cohort và cấu hình (`figures/INDEX.json`).
 
 | Cấu hình | Giây | Dòng/giây | Tăng tốc |
 |---|---:|---:|---:|

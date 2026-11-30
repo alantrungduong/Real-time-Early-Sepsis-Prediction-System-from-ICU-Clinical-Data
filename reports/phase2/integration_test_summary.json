@@ -1,14 +1,16 @@
 {
-  "generated_at": "2026-11-29T11:41:43.372768+00:00",
+  "generated_at": "2026-11-30",
   "unit_tests": {
     "host_full_suite": {
       "command": "python -m pytest tests/",
-      "result": "188 passed, 3 skipped",
-      "skipped_reason": "3 Airflow DAG tests need the Airflow SDK (absent on Windows host)"
+      "result": "193 passed, 3 skipped (2026-11-30, final)",
+      "skipped_reason": "3 Airflow DAG tests need the Airflow SDK (absent on Windows host)",
+      "history": "188 passed (2026-11-29) -> 191 (retraining gate tests) -> 193 (bundle hash regression tests)"
     },
     "airflow_image": {
       "command": "pytest tests/test_dag.py tests/test_phase2.py (in sepsis-airflow:3.2.2)",
-      "result": "16 passed (includes the 3 host-skipped DAG tests)"
+      "result": "16 passed (includes the 3 host-skipped DAG tests)",
+      "note_2026_11_30": "not re-run on 2026-11-30: pytest is not installed in sepsis-airflow:3.2.2; the DAG itself was executed with airflow dags test (see final_stabilization.json)"
     },
     "phase2_unit_tests": "tests/test_phase2.py: split determinism/holdout isolation, outcome gate (holdout/validation contamination, incomplete episode, early release), replay never sends labels, bundle round-trip + contract violations, Phase 1 booster via generic contract, selection policy, Streamlit navigation, no hardcoded threshold"
   },
@@ -48,7 +50,14 @@
       }
     ],
     "rollback": "rollback_drill.json: champion 2->1->2",
-    "streamlit_entry_point": "AppTest via app/streamlit_app.py: 5 pages, 0 exceptions (streamlit_apptest.json)"
+    "streamlit_entry_point": "AppTest via app/streamlit_app.py: 5 pages, 0 exceptions (streamlit_apptest.json)",
+    "final_stabilization_2026_11_30": {
+      "stream_vs_batch": "1436/1436 bit-identical, passed",
+      "kafka_alerts_delta_equals_alerts": true,
+      "airflow_skip_recorded_trigger": "airflow",
+      "streamlit_apptest": "6 pages, 0 exceptions, champion v2 shown",
+      "evidence": "reports/phase2/final_stabilization.json"
+    }
   },
   "not_verified": [
     "Prometheus/Grafana (not implemented)",

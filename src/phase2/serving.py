@@ -16,6 +16,7 @@ XGBoost directory (``model.json``) loads through the same class.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import shutil
@@ -90,13 +91,36 @@ class SepsisModel:
             shutil.rmtree(target, ignore_errors=True)
 
     @staticmethod
+    def _bundle_files(path: str | Path) -> list[Path]:
+        """The files that make up a bundle (top-level files, sorted by name)."""
+        return sorted((f for f in Path(path).iterdir() if f.is_file()), key=lambda f: f.name)
+
+    @staticmethod
     def dir_to_bytes(path: str | Path) -> bytes:
+        """Zip the bundle for broadcasting. Deterministic: fixed entry order, fixed
+        timestamp and permissions, so the same files always give the same bytes."""
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            for file in sorted(Path(path).iterdir()):
-                if file.is_file():
-                    archive.write(file, file.name)
+            for file in SepsisModel._bundle_files(path):
+                info = zipfile.ZipInfo(file.name, date_time=(1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.external_attr = 0o644 << 16
+                archive.writestr(info, file.read_bytes())
         return buffer.getvalue()
+
+    @staticmethod
+    def content_sha256(path: str | Path) -> str:
+        """Identity of a bundle from its file names and contents only.
+
+        Independent of download time, file mtimes and ZIP encoding, so the same
+        registered version always has the same hash wherever it is downloaded.
+        """
+        digest = hashlib.sha256()
+        for file in SepsisModel._bundle_files(path):
+            data = file.read_bytes()
+            name = file.name.encode("utf-8")
+            digest.update(len(name).to_bytes(8, "big") + name + len(data).to_bytes(8, "big") + data)
+        return digest.hexdigest()
 
     # ------------------------------------------------------------- contract
     def validate_contract(self, expected: list[str] | None = None) -> None:

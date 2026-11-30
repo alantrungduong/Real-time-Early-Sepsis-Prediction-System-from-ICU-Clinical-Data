@@ -1,55 +1,66 @@
 {
- "entry(default page)": {
-  "exceptions": [],
-  "metrics": {
-   "Model version": "v1",
-   "Decision threshold": "0.5"
-  }
- },
- "pages/4_realtime_pipeline.py": {
-  "exceptions": [],
-  "metrics": {
-   "Deployed (streaming)": "xgboost v1",
-   "MLflow champion": "v1",
-   "Phase 1 reference": "reference_baseline_v1",
-   "Events scored": "9,429",
-   "Patients streamed": "250",
-   "Alerts raised": "236",
-   "Patients above threshold now": "52",
-   "Ingest \u2192 score p50": "63.0 s",
-   "Last update": "187 s ago",
-   "Model version": "v1",
-   "Decision threshold": "0.5"
-  }
- },
- "pages/5_model_management.py": {
-  "exceptions": [],
-  "metrics": {
-   "Initial champion (cycle0)": "xgboost",
-   "Registry champion now": "v1",
-   "Deployed to streaming": "v1",
-   "Model version": "v1",
-   "Decision threshold": "0.5"
-  }
- },
- "pages/2_unit_watchlist.py": {
-  "exceptions": [],
-  "metrics": {
-   "Patients on watchlist": "3",
-   "Needs escalation (Elevated)": "0",
-   "Needs close monitoring (Watch)": "1",
-   "Model version": "v1",
-   "Decision threshold": "0.5"
-  }
- },
- "pages/3_model_monitoring.py": {
-  "exceptions": [],
-  "metrics": {
-   "Total prediction runs": "3",
-   "Cases with elevated hours": "2",
-   "Error / validation-fail rate": "0.0%",
-   "Model version": "v1",
-   "Decision threshold": "0.5"
+ "generated_at": "2026-11-30T03:15:14.034307+00:00",
+ "serving_dir": "data/lake/serving_final_p2",
+ "pages": {
+  "entry(default page)": {
+   "exceptions": [],
+   "metrics": {
+    "Sepsyd model version": "v1",
+    "Sepsyd threshold": "0.5"
+   }
+  },
+  "pages/4_realtime_pipeline.py": {
+   "exceptions": [],
+   "metrics": {
+    "Deployed (streaming)": "catboost v2",
+    "MLflow champion": "v2",
+    "Phase 1 reference": "reference_baseline_v1",
+    "Events scored": "1,436",
+    "Patients streamed": "40",
+    "Alerts raised": "31",
+    "Patients above threshold now": "4",
+    "Ingest → score p50": "38.8 s",
+    "Last update": "1082 s ago",
+    "Sepsyd model version": "v1",
+    "Sepsyd threshold": "0.5"
+   }
+  },
+  "pages/5_model_management.py": {
+   "exceptions": [],
+   "metrics": {
+    "Initial champion (cycle0)": "xgboost",
+    "Registry champion now": "v2",
+    "Deployed to streaming": "v2",
+    "Sepsyd model version": "v1",
+    "Sepsyd threshold": "0.5"
+   }
+  },
+  "pages/1_predict.py": {
+   "exceptions": [],
+   "metrics": {
+    "Sepsyd model version": "v1",
+    "Sepsyd threshold": "0.5"
+   }
+  },
+  "pages/2_unit_watchlist.py": {
+   "exceptions": [],
+   "metrics": {
+    "Patients on watchlist": "3",
+    "Needs escalation (Elevated)": "0",
+    "Needs close monitoring (Watch)": "1",
+    "Sepsyd model version": "v1",
+    "Sepsyd threshold": "0.5"
+   }
+  },
+  "pages/3_model_monitoring.py": {
+   "exceptions": [],
+   "metrics": {
+    "Total prediction runs": "6",
+    "Cases with elevated hours": "4",
+    "Error / validation-fail rate": "0.0%",
+    "Sepsyd model version": "v1",
+    "Sepsyd threshold": "0.5"
+   }
   }
  }
 }

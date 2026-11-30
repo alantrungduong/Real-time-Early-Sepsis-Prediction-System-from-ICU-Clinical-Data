@@ -49,6 +49,13 @@
       "symptom": "demo_2244 streaming run scored 0 rows (no errors) while the producer was run",
       "root_cause": "inferred (producer log lost): the demo guide said to start the producer at the pinned line, which is printed before the queries resolve their Kafka offsets; with startingOffsets=latest earlier events are never read",
       "fix": "run_streaming prints READY only after both queries report progress; guide updated to wait for READY"
+    },
+    {
+      "id": "bundle-sha-nondeterministic",
+      "symptom": "same registered version 2 (catboost) reported with two different bundle_sha256 values (9c6fd... in p2_stream_cluster_v2.json, c39e0... in demo_2244.json)",
+      "root_cause": "hash computed over the ZIP produced by SepsisModel.dir_to_bytes; ZipFile.write stores each file mtime, which changes with every MLflow download",
+      "fix": "SepsisModel.content_sha256 hashes file names + contents (length-prefixed, sorted); dir_to_bytes now writes fixed timestamps/permissions; streaming and batch pin records use the content hash; regression tests. v2 = a3fa6414..., v1 = d9687f10...; older reports kept unchanged as history",
+      "found_on": "2026-11-30 audit"
     }
   ]
 }

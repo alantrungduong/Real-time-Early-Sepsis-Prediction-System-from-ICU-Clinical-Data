@@ -22,6 +22,18 @@
   * mỗi cấu hình chạy **một lần**, không có khoảng tin cậy.
 
 * Benchmark tài nguyên chỉ hoàn tất 2/3 cấu hình (1 và 2 core); cấu hình 2 executor × 2 core bị mất executor do thiếu RAM.
+* Thí nghiệm mở rộng Phase 1 (10/2026, executor 1,6 GB, Spark local[*] 12 luồng) và thí nghiệm tài
+  nguyên Phase 2 (11/2026, executor 1 GB) **không so sánh trực tiếp được**.
+* Lần kiểm chứng cuối (30/11) chạy khi host chỉ còn ~0,4–1,8 GiB RAM trống; độ trễ nạp→chấm đo được
+  (p50 ~28–39 s theo batch) phản ánh điều kiện đó.
+
+## 2b. Tái lập trên máy khác
+
+* Dữ liệu PhysioNet, split Phase 2 theo bệnh nhân, snapshot, model, MLflow DB và dự đoán theo bệnh
+  nhân **không** được commit (bảo mật, dung lượng). Clone mới phải chạy lại phần chuẩn bị trong
+  `FINAL_DEMO_GUIDE.md` mục 0 (Gold ~13 phút, train ~8 phút). Split là tất định (kiểm tra SHA-256),
+  nhưng số liệu huấn luyện không được đảm bảo trùng từng chữ số giữa các máy/phiên bản thư viện, và
+  hold-out **không** được đánh giá lại. Việc tái lập trên máy sạch **chưa được thử**.
 
 ## 3. Huấn luyện Phase 2
 
@@ -57,6 +69,20 @@
   nằm trên ổ đĩa host (dashboard không đọc HDFS).
 * Airflow chạy bằng `airflow dags test` (thực thi thật từng task, không cần scheduler) trong container
   chạy với uid 0 để ghi được thư mục do container Spark (root) tạo — chỉ phù hợp môi trường demo.
+  Scheduler và giao diện web Airflow (cổng 8088) **chưa** được chạy/kiểm chứng. Image Airflow không
+  cài pytest; test DAG chạy trên host bị bỏ qua (thiếu Airflow SDK trên Windows).
+* Với `--starting-offsets latest`, producer **phải** được chạy sau dòng `READY` của job streaming; sự
+  kiện gửi trước đó không được đọc (lần chạy `demo_2244` ngày 29/11 chấm 0 dòng vì lý do này — lỗi
+  thao tác, không phải lỗi tính toán). Job chỉ kiểm tra "query đã báo tiến độ", không kiểm tra producer.
+* Producer chọn bệnh nhân tất định theo seed: chạy lại cùng `--cohort --patients` phát lại **cùng**
+  bệnh nhân, nên outcome của họ là bản trùng trong ledger (bị loại đúng) và không làm tăng số bệnh nhân
+  mới cho retraining.
+* Khi dừng job streaming ở chế độ **local trên Windows** xuất hiện `java.lang.StackOverflowError` trong
+  luồng thực thi stream (có cả ở mã trước khi sửa); job vẫn kết thúc `errors=none`. Không xuất hiện ở
+  chế độ cụm. Chưa điều tra nguyên nhân gốc vì ngoài phạm vi demo.
+* `bundle_sha256` trong các báo cáo **trước** 30/11 (`p2_stream_cluster*.json`, `demo_2244.json`) là
+  hash của file zip (phụ thuộc thời điểm tải), nên cùng v2 có hai giá trị khác nhau. Từ 30/11 hash được
+  tính trên tên + nội dung file (tất định); các báo cáo cũ được giữ nguyên làm bằng chứng lịch sử.
 
 ## 5. Nhãn trễ và retraining
 
@@ -64,13 +90,15 @@
 * Retraining thêm bệnh nhân replay có nhãn vào tập train **tích luỹ**; không có cơ chế quên/cửa sổ trượt.
 * Ngưỡng `min_new_patients = 200` và chính sách promotion được cố định trước khi chạy.
 
-## 6. Chưa làm (hoãn)
+## 6. Ngoài phạm vi / chưa làm
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Prometheus / Grafana | Hoãn (P2) — không đủ RAM để chạy thêm dịch vụ; số liệu vận hành có trong báo cáo JSON của từng job |
-| Phát hiện drift | Hoãn (P2) |
-| CI/CD mở rộng | Hoãn (P2); bộ test chạy bằng `pytest` cục bộ |
-| Huấn luyện phân tán (MLlib/XGBoost4J-Spark) | Hoãn — lý do ở mục 3 |
+| Prometheus / Grafana | Ngoài phạm vi (quyết định phạm vi cuối); số liệu vận hành có trong báo cáo JSON của từng job |
+| Phát hiện drift | Ngoài phạm vi |
+| CI/CD mở rộng | Ngoài phạm vi; bộ test chạy bằng `pytest` cục bộ |
+| Data Lakehouse (Iceberg/Delta…) | Ngoài phạm vi — giữ Data Lake HDFS + Parquet + Medallion |
+| Huấn luyện phân tán (MLlib/XGBoost4J-Spark) | Ngoài phạm vi — lý do ở mục 3 |
+| Benchmark 4 core | Không có số đo (thiếu RAM), không ngoại suy |
 | Event time thật + watermark | Không áp dụng: dữ liệu không có đồng hồ thật |
 | Bảo mật (Kerberos HDFS, TLS/SASL Kafka, xác thực MLflow) | Ngoài phạm vi môn học |

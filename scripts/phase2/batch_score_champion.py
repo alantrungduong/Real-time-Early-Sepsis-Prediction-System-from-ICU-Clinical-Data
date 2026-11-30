@@ -29,10 +29,12 @@ PINNED = ARTIFACT_DIR / "batch_pinned_model.json"
 
 def resolve() -> dict:
     from src.phase2 import registry
+    from src.phase2.serving import SepsisModel
 
     bundle, info = registry.download_bundle(registry.CHAMPION)
     record = {"version": info["version"], "run_id": info["run_id"], "algorithm": info["tags"].get("algorithm"),
               "bundle_dir": bundle.resolve().relative_to(_ROOT).as_posix(),
+              "bundle_sha256": SepsisModel.content_sha256(bundle),
               "label": f"{info['tags'].get('algorithm')}-v{info['version']}",
               "resolved_at": datetime.now(timezone.utc).isoformat()}
     write_json(PINNED, record)

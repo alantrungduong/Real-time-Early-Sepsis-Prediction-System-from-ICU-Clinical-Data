@@ -1,0 +1,16 @@
+{
+  "label": "p2_final_demo_vs_batch",
+  "generated_at": "2026-11-30T03:12:16.893256+00:00",
+  "patients": 40,
+  "streamed_patient_hours": 1436,
+  "rows_scored_more_than_once": 0,
+  "streamed_hours_missing_from_batch": 0,
+  "late_rows": 0,
+  "on_time_rows_compared": 1436,
+  "on_time_rows_bit_identical": 1436,
+  "rows_not_downstream_of_a_late_event": 1436,
+  "those_rows_bit_identical": 1436,
+  "max_abs_diff": 0.0,
+  "prediction_disagreements": 0,
+  "passed": true
+}

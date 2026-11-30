@@ -120,7 +120,7 @@ docker compose -f docker/compose.yaml --profile streaming up -d
 python scripts/bigdata/demo_preflight.py --create-topics
 
 # 4. Kiểm thử
-pytest tests/                                            # 176 passed, 3 skipped
+pytest tests/                                            # 193 passed, 3 skipped (30/11/2026; 3 test DAG cần Airflow SDK)
 ```
 
 Tài liệu: [báo cáo cuối kỳ](docs/BIGDATA_FINAL_REPORT.md) ·
@@ -141,8 +141,12 @@ Tài liệu: [báo cáo cuối kỳ](docs/BIGDATA_FINAL_REPORT.md) ·
 | 6 thuật toán (LR, DT, RF, XGBoost, LightGBM, CatBoost), snapshot từ HDFS Gold | champion ban đầu XGBoost (AUPRC promotion 0,0969) |
 | MLflow Tracking + Registry `sepsis_prediction_model` | v1 XGBoost → v2 CatBoost (promote tự động ở cycle1) |
 | Hold-out (một lần, sau khi chọn) | XGBoost v1: AUPRC 0,1080 — **thấp hơn** Phase 1 (0,1149), train trên 5.000 thay vì 32.269 bệnh nhân |
-| Streaming với champion ghim version | 9.429/9.429 (v1) và 1.436/1.436 (v2) giờ trùng từng bit với batch |
-| Nhãn trễ `icu.outcomes` → Airflow retraining | cycle1 promote; cycle2 bỏ qua (thiếu dữ liệu); rollback 2→1→2 |
+| Streaming với champion ghim version | 9.429/9.429 (v1) và 1.436/1.436 (v2) giờ trùng từng bit với batch; demo cuối 30/11 (v2): 1.464 sự kiện → 1.436 giờ, 31 cảnh báo tới `sepsis.alerts` |
+| Nhãn trễ `icu.outcomes` → Airflow retraining | cycle1 promote; cycle2 bỏ qua có ghi bằng chứng (`trigger: airflow`); rollback 2→1→2 |
+| Định danh model | `bundle_sha256` = hash tên + nội dung file (tất định) |
+
+Kiến trúc lưu trữ: **Data Lake** HDFS + Parquet theo Medallion (Bronze/Silver/Gold). Tổng hợp lần kiểm
+chứng cuối: [`reports/phase2/final_stabilization.json`](reports/phase2/final_stabilization.json).
 
 ```bash
 python scripts/phase2/start_mlflow.py   # hoặc: docker compose -f docker/compose.yaml --profile mlops up -d mlflow
@@ -155,9 +159,12 @@ Tài liệu: [báo cáo Phase 2](docs/PHASE2_IMPLEMENTATION_REPORT.md) ·
 
 ## Trạng thái hiện tại
 
-- MVP prediction app với pipeline `sepsyd` (model v1 gốc đã chuyển sang XGBoost JSON).
-- Pipeline `team_v1` dùng trực tiếp artifact do DAG retraining tạo.
-- Đã có nguồn dữ liệu training trên Kaggle — đang chạy `reproduce/reproduce_sepsis_baseline.ipynb` để reproduce baseline.
+- **Đóng băng mã cho bài nộp cuối kỳ** (branch `phase2-bigdata-mlops`): Phase 1 (Big Data) và Phase 2
+  (MLOps) đã hiện thực và kiểm chứng trên cụm; hạn chế còn lại ở [`docs/FINAL_LIMITATIONS.md`](docs/FINAL_LIMITATIONS.md).
+- Champion hiện tại trong MLflow: `sepsis_prediction_model` **v2 (CatBoost)**; `previous_champion` = v1 (XGBoost).
+- App dự đoán từng bệnh nhân (*Patient prediction*, *Unit watchlist*) vẫn dùng model Sepsyd v1 gốc
+  (XGBoost JSON) — tách biệt với champion của pipeline streaming. Pipeline `team_v1` dùng artifact do
+  DAG retraining cũ (`sepsis_retraining`) tạo.
 
 <details>
 <summary><strong>Cấu trúc project</strong></summary>
@@ -170,7 +177,7 @@ Tài liệu: [báo cáo Phase 2](docs/PHASE2_IMPLEMENTATION_REPORT.md) ·
 - **`src/phase2/`** — Phase 2: split mô phỏng, snapshot từ HDFS Gold, 6 thuật toán, MLflow registry, nhãn trễ, retraining.
 - **`scripts/bigdata/`, `scripts/phase2/`** — các job chạy được (batch, streaming, producer, train, retrain, rollback).
 - **`dags/`** — Airflow DAG: `sepsis_retraining` (cũ) và `sepsis_phase2_retraining`.
-- **`docker/compose.yaml`** — HDFS + Spark standalone + Kafka.
+- **`docker/compose.yaml`** — HDFS + Spark standalone + Kafka (profile `streaming`) + MLflow, Airflow (profile `mlops`).
 - **`artifacts/`** — `models/v1` (Sepsyd), `models/reference_baseline_v1` (Phase 1), `current_model.json`.
 - **`notebooks/reproduction/`** — notebook reproduce baseline + paper `PublishedPaperCinC2019-423.pdf`.
 - **`docs/`** — báo cáo, kiến trúc, runbook, demo (`FINAL_*` cho Phase 2); **`reports/`** — số liệu đo đạc tổng hợp.

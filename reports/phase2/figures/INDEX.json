@@ -9,5 +9,72 @@
     "p2_resource_scaling.png",
     "p2_retraining_cycle1.png"
   ],
-  "unavailable": []
+  "unavailable": [],
+  "figures": {
+    "p2_val_AUPRC.png": {
+      "phase": 2,
+      "workload": "evaluation",
+      "cohort": "promotion (3026 patients)",
+      "config": "single-node native, max_threads 4",
+      "source": "model_comparison.json"
+    },
+    "p2_val_AUROC.png": {
+      "phase": 2,
+      "workload": "evaluation",
+      "cohort": "promotion (3026 patients)",
+      "config": "single-node native, max_threads 4",
+      "source": "model_comparison.json"
+    },
+    "p2_val_Utility.png": {
+      "phase": 2,
+      "workload": "evaluation",
+      "cohort": "promotion (3026 patients)",
+      "config": "single-node native, max_threads 4",
+      "source": "model_comparison.json"
+    },
+    "p2_train_seconds.png": {
+      "phase": 2,
+      "workload": "train",
+      "cohort": "cycle0 train (5000 patients)",
+      "config": "single-node native, max_threads 4",
+      "source": "model_comparison.json"
+    },
+    "p2_precision_recall_f1.png": {
+      "phase": 2,
+      "workload": "evaluation",
+      "cohort": "promotion (3026 patients)",
+      "config": "threshold per model from calibration cohort",
+      "source": "model_comparison.json"
+    },
+    "p1_pandas_vs_spark_scalability.png": {
+      "phase": 1,
+      "workload": "Silver -> 415 features -> frozen Phase 1 XGBoost, no sink",
+      "cohort": "full corpus replicated 1x-20x",
+      "config": [
+        "Pandas (1 tiến trình, host Windows)",
+        "Spark local[*] (12 luồng, host Windows)",
+        "Spark cluster (2 worker × 2 core, Docker)"
+      ],
+      "source": "reports/bigdata/scaling_*.json"
+    },
+    "p2_resource_scaling.png": {
+      "phase": 2,
+      "workload": "1x corpus (1,552,210 rows): HDFS Silver -> 415 features -> frozen model, noop sink",
+      "cohort": "full corpus 1x",
+      "config": [
+        "1 executor × 1 core",
+        "1 executor × 2 core",
+        "4 cores: not completed"
+      ],
+      "source": "resource_benchmark.json",
+      "not_comparable_with": "p1_pandas_vs_spark_scalability.png (different period, executor memory, host load)"
+    },
+    "p2_retraining_cycle1.png": {
+      "phase": 2,
+      "workload": "retraining comparison",
+      "cohort": "promotion",
+      "config": "snapshot cycle1",
+      "source": "retraining_summary.json"
+    }
+  }
 }
