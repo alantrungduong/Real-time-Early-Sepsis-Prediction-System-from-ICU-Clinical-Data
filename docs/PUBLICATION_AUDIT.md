@@ -4,7 +4,7 @@ Repository prepared: `Real-time-Early-Sepsis-Prediction-System-from-ICU-Clinical
 fork branch `phase2-bigdata-mlops` (`4c131ea`) plus the English README commit (`3321993`) in an
 isolated local copy. The fork, its remotes and the original local project were not modified.
 
-**Status (2026-11-30): history sanitized and verified locally; uploaded as a private repository on the owner's instruction, later made public by the owner.** Source-code
+**Status (2026-11-30): history sanitized and verified locally; uploaded as a private repository on the owner's instruction, later made public by the owner.**
 The project idea and the inherited code come from AIVIETNAM-AIO-PhamTien (credited in README and NOTICE); open questions are listed in §4.
 
 ## 1. What was removed from every commit
