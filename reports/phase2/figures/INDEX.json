@@ -51,8 +51,8 @@
       "workload": "Silver -> 415 features -> frozen Phase 1 XGBoost, no sink",
       "cohort": "full corpus replicated 1x-20x",
       "config": [
-        "Pandas (1 tiến trình, host Windows)",
-        "Spark local[*] (12 luồng, host Windows)",
+        "Pandas (1 process, Windows host)",
+        "Spark local[*] (12 threads, Windows host)",
         "Spark cluster (2 worker × 2 core, Docker)"
       ],
       "source": "reports/bigdata/scaling_*.json"

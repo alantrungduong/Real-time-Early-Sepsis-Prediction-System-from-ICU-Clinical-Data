@@ -29,8 +29,8 @@ def _load(path: Path):
 
 
 def _n(value) -> str:
-    """Vietnamese thousands separator (1.552.210)."""
-    return f"{value:,}".replace(",", ".") if isinstance(value, int) else "?"
+    """Thousands separator (1,552,210)."""
+    return f"{value:,}" if isinstance(value, int) else "?"
 
 
 def _bar(ax, labels, values, title, xlabel, highlight=None, fmt="{:.3f}"):
@@ -55,12 +55,12 @@ def model_charts(made, missing):
     names = [r["algorithm"] for r in rows]
     data = (_load(P2 / "training_summary.json") or {}).get("data", {})
     snap = comparison["snapshot_id"]
-    sub = f"Phase 2 · cohort promotion ({_n(data.get('promotion_patients'))} bệnh nhân) · snapshot {snap}"
-    train_sub = (f"Phase 2 · fit trên snapshot {snap} train ({_n(data.get('train_patients'))} bệnh nhân,\n"
-                 f"{_n(data.get('train_rows'))} giờ) · đơn máy, 4 luồng")
+    sub = f"Phase 2 · cohort promotion ({_n(data.get('promotion_patients'))} patients) · snapshot {snap}"
+    train_sub = (f"Phase 2 · fit on snapshot {snap} train ({_n(data.get('train_patients'))} patients,\n"
+                 f"{_n(data.get('train_rows'))} hours) · single node, 4 threads")
     for key, title, label in [("val_AUPRC", "AUPRC (average precision)", "AUPRC"), ("val_AUROC", "AUROC", "AUROC"),
                               ("val_Utility", "Normalized Clinical Utility", "Utility"),
-                              ("train_seconds", "Thời gian huấn luyện", "giây")]:
+                              ("train_seconds", "Training time", "seconds")]:
         fig, ax = plt.subplots(figsize=(7.2, 3.4))
         _bar(ax, names, [r[key] for r in rows], f"{title}\n{train_sub if key == 'train_seconds' else sub}", label,
              champ, "{:.1f}" if key == "train_seconds" else "{:.3f}")
@@ -80,7 +80,7 @@ def model_charts(made, missing):
         ax.bar([x + (i - 1) * width for x in xs], [r[key] for r in rows], width, label=label)
     ax.set_xticks(list(xs))
     ax.set_xticklabels(names, rotation=20, fontsize=8)
-    ax.set_title(f"Precision / Recall / F1 tại ngưỡng của từng model (chọn trên calibration)\n{sub}", fontsize=9)
+    ax.set_title(f"Precision / Recall / F1 at each model's threshold (chosen on calibration)\n{sub}", fontsize=9)
     ax.legend(fontsize=8)
     fig.tight_layout()
     path = OUT / "p2_precision_recall_f1.png"
@@ -93,8 +93,8 @@ def model_charts(made, missing):
 
 
 P1_ENGINES = {
-    "Pandas": "Pandas (1 tiến trình, host Windows)",
-    "Spark local[*]": "Spark local[*] (12 luồng, host Windows)",
+    "Pandas": "Pandas (1 process, Windows host)",
+    "Spark local[*]": "Spark local[*] (12 threads, Windows host)",
     "Spark cluster": "Spark cluster (2 worker × 2 core, Docker)",
 }
 
@@ -121,13 +121,13 @@ def benchmark_charts(made, missing):
         points = sorted((s, t, r) for en, s, t, r in entries if en == engine)
         a1.plot([p[0] for p in points], [p[1] for p in points], marker="o", label=engine)
         a2.plot([p[0] for p in points], [p[2] for p in points], marker="o", label=engine)
-    a1.set(title="Thời gian xử lý theo quy mô dữ liệu", xlabel="quy mô (× corpus 1.552.210 dòng)", ylabel="giây")
-    a2.set(title="Thông lượng theo quy mô dữ liệu", xlabel="quy mô (× corpus 1.552.210 dòng)", ylabel="dòng / giây")
+    a1.set(title="Processing time vs data scale", xlabel="scale (× corpus of 1,552,210 rows)", ylabel="seconds")
+    a2.set(title="Throughput vs data scale", xlabel="scale (× corpus of 1,552,210 rows)", ylabel="rows / second")
     for ax in (a1, a2):
         ax.legend(fontsize=7)
         ax.grid(alpha=0.3)
-    fig.suptitle("Phase 1 (10/2026) · Silver → 415 đặc trưng → model Phase 1 đóng băng, không ghi đĩa · "
-                 "dữ liệu nhân bản k lần · một máy vật lý", fontsize=9)
+    fig.suptitle("Phase 1 (10/2026) · Silver → 415 features → frozen Phase 1 model, no disk sink · "
+                 "data replicated k times · one physical machine", fontsize=9)
     fig.tight_layout()
     path = OUT / "p1_pandas_vs_spark_scalability.png"
     fig.savefig(path, dpi=150)
@@ -148,12 +148,12 @@ def resource_chart(made, missing):
     fig, ax = plt.subplots(figsize=(7.2, 3.6))
     labels = [f"{r['executors']} executor × {r['executor_cores']} core" for r in runs]
     _bar(ax, labels, [r["seconds"] for r in runs],
-         "Phase 2 (11/2026) · cùng workload 1x (1.552.210 dòng):\nHDFS Silver → 415 đặc trưng → model, không ghi "
-         "đĩa\nexecutor 1 GB · cụm Docker trên một máy", "giây", fmt="{:.1f}")
+         "Phase 2 (11/2026) · same 1x workload (1,552,210 rows):\nHDFS Silver → 415 features → model, no disk "
+         "sink\nexecutor 1 GB · Docker cluster on one machine", "seconds", fmt="{:.1f}")
     if failed:
-        note = "; ".join(f"{r['total_cores']} core ({r['executor_cores']}/executor): không hoàn tất, không có số đo"
+        note = "; ".join(f"{r['total_cores']} core ({r['executor_cores']}/executor): did not complete, no measurement"
                          for r in failed)
-        fig.text(0.01, 0.01, f"Chưa đo được: {note} (thiếu RAM)", fontsize=7, color="#a33")
+        fig.text(0.01, 0.01, f"Not measured: {note} (insufficient RAM)", fontsize=7, color="#a33")
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     path = OUT / "p2_resource_scaling.png"
     fig.savefig(path, dpi=150)
@@ -178,9 +178,9 @@ def retraining_chart(made, missing):
         labels = [f"{r['role']}: {r['algorithm']}" for r in rows]
         n_replay = cycle.get("replay_patients_in_snapshot")
         _bar(ax, labels, [r["val_AUPRC"] for r in rows],
-             f"Phase 2 retraining {cycle['cycle_id']} · AUPRC trên cùng cohort promotion\n"
-             f"ứng viên fit trên snapshot {cycle['cycle_id']}:\ntrain cycle0 + {n_replay} bệnh nhân replay có nhãn trễ",
-             f"AUPRC  |  quyết định: {cycle['decision'][:45]}")
+             f"Phase 2 retraining {cycle['cycle_id']} · AUPRC on the same promotion cohort\n"
+             f"challenger fit on snapshot {cycle['cycle_id']}:\ntrain cycle0 + {n_replay} replay patients with delayed labels",
+             f"AUPRC  |  decision: {cycle['decision'][:45]}")
         fig.tight_layout()
         path = OUT / f"p2_retraining_{cycle['cycle_id']}.png"
         fig.savefig(path, dpi=150)

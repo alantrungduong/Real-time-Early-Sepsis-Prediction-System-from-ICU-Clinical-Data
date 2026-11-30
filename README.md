@@ -7,8 +7,9 @@ transport, and an MLOps loop with MLflow and Airflow for model management and au
 > **Research prototype — not a medical device and not for clinical use.** Streaming is a replay of the
 > retrospective PhysioNet 2019 corpus on a simulated clock, not a live bedside feed.
 
-This repository is a final-term project for a university Big Data course. It extends an earlier team
-project (see [Attribution](#attribution-and-contributions)). Detailed reports are written in Vietnamese
+This repository is a final-term project for a university Big Data course. The project idea is taken from
+[AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data](https://github.com/AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data),
+whose team project this work extends (see [Attribution](#attribution-and-contributions)). Detailed reports are written in Vietnamese
 (`docs/`); every number below comes from a file in `reports/` and was measured, not estimated.
 
 ---
@@ -236,7 +237,7 @@ Full list: [`docs/FINAL_LIMITATIONS.md`](docs/FINAL_LIMITATIONS.md). Main points
 
 ## Attribution and contributions
 
-**Original project.** This work starts from the team repository
+**Original project.** The idea for this project is taken from, and this work starts from, the team repository
 [AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data](https://github.com/AIVIETNAM-AIO-PhamTien/Early-Sepsis-Prediction-from-ICU-Clinical-Data).
 Its full commit history and authorship are preserved here, with one change: patient records, notebook
 outputs, third-party model weights, conference PDFs and patient screenshots were removed from every
