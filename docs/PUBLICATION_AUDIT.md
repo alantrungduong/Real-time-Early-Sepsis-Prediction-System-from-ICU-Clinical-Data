@@ -1,11 +1,11 @@
 # Publication audit — standalone repository
 
-Repository prepared: `Real-Time-Sepsis-BigData-MLOps` (owner `alantrungduong`), built from the
+Repository prepared: `Real-time-Early-Sepsis-Prediction-System-from-ICU-Clinical-Data` (owner `alantrungduong`), built from the
 fork branch `phase2-bigdata-mlops` (`4c131ea`) plus the English README commit (`3321993`) in an
 isolated local copy. The fork, its remotes and the original local project were not modified.
 
-**Status (2026-11-30): history sanitized and verified locally; NOT pushed.** Source-code
-redistribution rights are not yet confirmed (§4), so no repository has been created on GitHub.
+**Status (2026-11-30): history sanitized and verified locally; uploaded as a PRIVATE repository on the owner's instruction.** Source-code
+redistribution rights of the other contributors remain to be confirmed before any public release (§4).
 
 ## 1. What was removed from every commit
 
@@ -75,11 +75,11 @@ models now skip with a stated reason instead of erroring. No application code ch
 
 ```bash
 cd Real-Time-Sepsis-BigData-MLOps            # the sanitized local copy, branch standalone-main
-gh repo create alantrungduong/Real-Time-Sepsis-BigData-MLOps --private \
+gh repo create alantrungduong/Real-time-Early-Sepsis-Prediction-System-from-ICU-Clinical-Data --private \
   --description "<description above>"
-git remote add standalone https://github.com/alantrungduong/Real-Time-Sepsis-BigData-MLOps.git
+git remote add standalone https://github.com/alantrungduong/Real-time-Early-Sepsis-Prediction-System-from-ICU-Clinical-Data.git
 git push standalone standalone-main:main      # one branch only; no --all, --mirror or --force
-gh repo edit alantrungduong/Real-Time-Sepsis-BigData-MLOps --default-branch main \
+gh repo edit alantrungduong/Real-time-Early-Sepsis-Prediction-System-from-ICU-Clinical-Data --default-branch main \
   --add-topic big-data,apache-spark,...       # topics above
 git ls-remote standalone refs/heads/main      # must equal: git rev-parse standalone-main
 ```

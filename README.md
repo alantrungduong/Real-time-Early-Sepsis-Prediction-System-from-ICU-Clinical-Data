@@ -1,4 +1,4 @@
-# Real-Time Sepsis Early Warning — Big Data & MLOps
+# Real-time Early Sepsis Prediction System from ICU Clinical Data
 
 A research prototype that predicts sepsis risk hour by hour from ICU vital signs and laboratory values,
 built as a Big Data system: an HDFS data lake, Apache Spark for batch and streaming, Kafka for event
